@@ -469,6 +469,18 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
   <div class="panel" id="courseBox"></div>
  </section>
 
+ <section class="view acadv" id="v-acad" aria-label="אקדמיה">
+  <div class="acb"><div class="board" id="bAcad"></div></div>
+  <div class="panel acpanel">
+   <div class="acbar"><a class="btn" href="#course">→ לקורס</a><span class="aclvl">אקדמיה</span></div>
+   <h1 id="acTitle"></h1><p class="small" id="acSub"></p>
+   <div id="acChapters"></div>
+   <div id="acText" class="actext" aria-live="polite"></div>
+   <div id="acNav" class="acnav"><button class="btn" id="acFirst">התחלה</button><button class="btn" id="acPrev">הקודם</button><span id="acCount"></span><button class="btn go" id="acNext">הבא</button><button class="btn" id="acLast">סוף</button></div>
+   <div class="acmoves" id="acMoves"></div>
+  </div>
+ </section>
+
  <section class="view lessonv" id="v-lesson" aria-label="שיעור">
   <div class="wrap"><div class="bar"><span class="who" id="lsTitle"></span><span class="lvl" id="lsStep"></span></div><div class="board lesson-board" id="bLesson"></div><div class="steps" id="lsDots"></div></div>
   <div class="panel lsp">
@@ -2875,7 +2887,7 @@ function spark(arr){if(arr.length<2)return '<p class="small">הגרף יופיע
 
 /* ---------- accounts & sync (Supabase) ---------- */
 const SB_URL='https://mkdwwhqlnkqgbluyjtgc.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rZHd3aHFsbmtxZ2JsdXlqdGdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTUwNzUsImV4cCI6MjExMjQ5MTA3NX0.oA1SXRcbICBKl3uNYi1KtjiIxd1Kgv7YD2CUR9zQ_FA',KID_DOMAIN='kids.talchess.org';
-const PROG_KEYS=['wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
+const PROG_KEYS=['xdone','wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
 const DEF={adv:{s:{},crown:0},wins:0,solved:[],learned:[],gr:{r:1000,rd:250,v:.06},pr:{r:1000,rd:250,v:.06},gh:[],ph:[],tStars:0,trophies:0,rushBest:0,arena:null,badges:[]};
 const memStore={};const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]??null}},setItem:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memStore[k]=v}},removeItem:k=>{try{localStorage.removeItem(k)}catch(e){delete memStore[k]}}};
 try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'talchess-auth',storage:safeStorage}})}catch(e){sb=null}
@@ -2884,7 +2896,7 @@ function progressData(){const d={};PROG_KEYS.forEach(k=>d[k]=saved[k]);return d}
 function sbPush(){if(!sb||!me||me.role!=='kid')return;clearTimeout(pushT);pushT=setTimeout(async()=>{try{const {error}=await sb.from('progress').upsert({user_id:me.id,data:progressData(),game_rating:saved.gr.r,puzzle_rating:saved.pr.r,stars:starTotal(),updated_at:new Date().toISOString()});online=!error}catch(e){online=false}},1200)}
 function mergeServer(d){
  if(!d||!Object.keys(d).length)return false;
- saved.solved=[...new Set([...(d.solved||[]),...saved.solved])];saved.badges=[...new Set([...(d.badges||[]),...(saved.badges||[])])];saved.learned=[...new Set([...(d.learned||[]),...saved.learned])];
+ saved.solved=[...new Set([...(d.solved||[]),...saved.solved])];saved.xdone=[...new Set([...(d.xdone||[]),...(saved.xdone||[])])];saved.badges=[...new Set([...(d.badges||[]),...(saved.badges||[])])];saved.learned=[...new Set([...(d.learned||[]),...saved.learned])];
  ['wins','tStars','trophies','rushBest'].forEach(k=>saved[k]=Math.max(saved[k]||0,d[k]||0));
  ['gr','pr','gh','ph','arena'].forEach(k=>{if(d[k]!==undefined)saved[k]=d[k]});
  if(d.adv&&d.adv.s){const a=saved.adv&&saved.adv.s?saved.adv:{s:{},crown:0};Object.entries(d.adv.s).forEach(([k,v])=>a.s[k]=Math.max(a.s[k]||0,+v||0));a.crown=Math.max(a.crown||0,d.adv.crown||0);saved.adv=a}return true;
@@ -2901,7 +2913,7 @@ async function sbLoad(){
 }
 function afterAuth(){
  $('#loginBtn').hidden=!!me;$('#loginBtn').style.display=me?'none':'grid';$('#coachTab').hidden=!(me&&me.role==='coach');
- $('#rzBest').textContent=saved.rushBest;lastRank=null;stars();route();
+ $('#rzBest').textContent=saved.rushBest;lastRank=null;stars();route();acadLoad();
 }
 async function logout(){if(sb)try{await sb.auth.signOut()}catch(e){}me=null;Object.assign(saved,JSON.parse(JSON.stringify(DEF)),{name:'',av:0});store.set(saved);toast('התנתקת. ההתקדמות שלך שמורה בחשבון.');location.hash='#home';afterAuth()}
 function renderLogin(){
@@ -2939,13 +2951,16 @@ async function renderCoach(){
  const {data:kids}=ids.length?await sb.from('profiles').select('id,username,display_name,avatar,club_id').in('club_id',ids).eq('role','kid').order('display_name'):{data:[]};
  const {data:prog}=kids&&kids.length?await sb.from('progress').select('user_id,game_rating,puzzle_rating,stars,updated_at').in('user_id',kids.map(k=>k.id)):{data:[]};
  const P=Object.fromEntries((prog||[]).map(p=>[p.user_id,p]));
+ const {data:subs}=kids&&kids.length?await sb.from('subscriptions').select('user_id,plan,expires_at').in('user_id',kids.map(k=>k.id)):{data:[]};
+ const S=Object.fromEntries((subs||[]).map(x=>[x.user_id,x]));
+ const subCell=k=>{const x=S[k.id],act=x&&new Date(x.expires_at)>new Date();return `<td class="subcell">${act?`<span class="on">פעיל עד ${fmtDate(x.expires_at)}</span>`:x?`<span class="off">הסתיים ${fmtDate(x.expires_at)}</span>`:'<span class="off">—</span>'}<div class="subbtns">${PLANS.map(p=>`<button class="btn" data-sub="${k.id}" data-plan="${p.id}">${act?'+':''}${p.name}</button>`).join(' ')}${x?` <button class="btn" data-unsub="${k.id}">${delSure==='u'+k.id?'בטוח?':'ביטול'}</button>`:''}</div></td>`};
  const when=d=>{if(!d)return '—';const x=new Date(d),days=Math.floor((Date.now()-x)/864e5);return days<=0?'היום':days===1?'אתמול':`לפני ${days} ימים`};
  const creds=newCreds.length?`<div class="say ok" style="display:block"><b>פרטי כניסה חדשים — העבירו לילדים:</b><table class="st"><thead><tr><th>שם</th><th>שם משתמש</th><th>קוד</th></tr></thead><tbody>${newCreds.map(c=>`<tr><td>${esc(c.display_name)}</td><td class="n">${esc(c.username)}</td><td class="n">${esc(c.code)}</td></tr>`).join('')}</tbody></table><div class="row"><button class="btn" id="cpC">העתקה</button><button class="btn" id="clC">סגירה</button></div></div>`:'';
  box.innerHTML=`<h1>אזור המאמן</h1><p class="small">כאן יוצרים חוגים, מוסיפים ילדים ורואים את ההתקדמות שלהם. ילדים נכנסים עם שם משתמש וקוד בלבד — בלי מייל.</p>${creds}
   <div class="row"><input class="inp" id="clubName" placeholder="שם חוג חדש, למשל: שז״ר הרצליה — שחמט ד׳" maxlength="60"><button class="btn go" id="addClub">יצירת חוג</button></div>
   ${(clubs||[]).map(c=>{const ks=(kids||[]).filter(k=>k.club_id===c.id).sort((a,b)=>((P[b.id]||{}).game_rating||0)-((P[a.id]||{}).game_rating||0));return `<h2 style="font-size:22px;color:var(--ink);margin-top:28px">${esc(c.name)} · ${ks.length} ילדים</h2>
    <div class="row"><input class="inp" data-kn="${c.id}" placeholder="שם הילד (או כמה שמות, מופרדים בפסיק)" maxlength="400"><button class="btn go" data-add="${c.id}">הוספת ילדים</button></div>
-   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>פעילות</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${when(p.updated_at)}</td><td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
+   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>פעילות</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
   <div class="row" style="margin-top:28px"><button class="btn" id="lo2">התנתקות</button></div><div class="say" id="cmsg" hidden></div>`;
  const msg=(t,k='')=>{const m=$('#cmsg');m.hidden=false;m.className='say '+k;m.textContent=t};
  const call=async body=>{const {data,error}=await sb.functions.invoke('coach-admin',{body});if(error){let d='';try{d=(await error.context.json()).error}catch(_){}throw new Error(d||error.message)}return data};
@@ -2955,10 +2970,13 @@ async function renderCoach(){
  $('#addClub').onclick=async()=>{const n=$('#clubName').value.trim();if(n.length<2)return msg('צריך שם לחוג.','bad');const {error}=await sb.from('clubs').insert({name:n,coach_id:me.id});if(error)return msg('לא הצלחנו ליצור חוג: '+error.message,'bad');renderCoach()};
  box.onclick=async e=>{
   const add=e.target.closest('[data-add]'),rc=e.target.closest('[data-rc]'),del=e.target.closest('[data-del]');
+  const sub=e.target.closest('[data-sub]'),uns=e.target.closest('[data-unsub]');
   try{
    if(add){const club=add.dataset.add,names=box.querySelector(`[data-kn="${club}"]`).value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean).slice(0,40);if(!names.length)return msg('כתבו שם של ילד.','bad');add.disabled=true;msg(`יוצרים ${names.length} חשבונות…`);
     for(const n of names){newCreds.push(await call({action:'create_kid',club_id:club,display_name:n}))}renderCoach()}
    if(rc){const r=await call({action:'reset_code',user_id:rc.dataset.rc});newCreds.push(r);renderCoach()}
+   if(sub){sub.disabled=true;const pl=PLANS.find(p=>p.id===sub.dataset.plan);const {data:exp,error}=await sb.rpc('grant_subscription',{p_user:sub.dataset.sub,p_plan:sub.dataset.plan});if(error)throw error;await renderCoach();msg(`המנוי (${pl.name}) הופעל. בתוקף עד ${fmtDate(exp)}.`,'ok')}
+   if(uns){const k='u'+uns.dataset.unsub;if(delSure!==k){delSure=k;return renderCoach()}delSure=null;const {error}=await sb.rpc('revoke_subscription',{p_user:uns.dataset.unsub});if(error)throw error;await renderCoach();msg('המנוי בוטל.','ok')}
    if(del){if(delSure!==del.dataset.del){delSure=del.dataset.del;return renderCoach()}delSure=null;await call({action:'delete_kid',user_id:del.dataset.del});renderCoach()}
   }catch(err){msg('הפעולה נכשלה: '+err.message,'bad');if(add)add.disabled=false}
  };
@@ -3131,6 +3149,201 @@ const ADVL=[
  {badge:true,say:'אתם אוספי מטים אמיתיים! קיבלתם את תג תבניות המט.'}]},
 ];
 
+const ACAT=[{"id":"italian","kind":"opening","title":"הפתיחה האיטלקית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗c4","level":"1400–1800","c1":"#c2410c","c2":"#7c2d12","intro":"אחת הפתיחות העתיקות והאהובות בשחמט: משחקים בה מתחילים ואלופי עולם. בקורס נלמד את הרעיונות, את התוכניות לשני הצדדים, ובעיקר את המלכודות שכל שחקן צריך להכיר — משני צדי הלוח.","chs":["הרעיונות הגדולים","ג׳וקו פיאנו השקט: תוכניות","5.d4: מרכז גדול","שני הפרשים: 4.♘g5","מלכודת: \"הכבד המטוגן\"","מלכודת: המט של לגאל","מלכודת לשחור: ...♘d4","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"french","kind":"opening","flip":true,"title":"ההגנה הצרפתית","sub":"1.e4 e6 2.d4 d5","level":"1400–1800","c1":"#1d4ed8","c2":"#1e3a8a","intro":"פתיחה של לוחמים סבלניים: השחור מוותר על מרחב, בונה עמדה עמידה ומחכה לרגע הנכון לתקוף את המרכז הלבן. בקורס נלמד את מבנה החיילים, את התוכניות לשני הצדדים ואת המלכודות המפורסמות — כולל \"הקורבן היווני\".","chs":["הרעיונות הגדולים","שיטת ההתקדמות: 3.e5","שיטת וינאוור: 3...♗b4","השיטה הקלאסית: 3...♘f6","מלכודת: המלכה הנעלמת","מלכודת: הקורבן היווני","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"ruy","kind":"opening","title":"הפתיחה הספרדית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗b5","level":"1400–1800","c1":"#b91c1c","c2":"#7f1d1d","intro":"\"רוי לופז\" — הפתיחה של אלופי העולם כבר 150 שנה. הלבן לא מאיים מיד, אלא בונה לחץ איטי ועמוק. בקורס נלמד למה ♗b5 חזק, את התוכניות של הקו הסגור, את ההגנה הברלינאית ואת המלכודות שכדאי להכיר.","chs":["הרעיונות הגדולים","שיטת ההחלפה: 4.♗xc6","הספרדית הסגורה: תוכניות","ההגנה הברלינאית","מלכודת: תיבת נח","מלכודת לבן: מורטימר","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"caro","kind":"opening","flip":true,"title":"הגנת קארו קאן","sub":"1.e4 c6 2.d4 d5","level":"1400–1800","c1":"#0f766e","c2":"#134e4a","intro":"ההגנה המוצקה ביותר מול 1.e4. השחור בונה מרכז חזק, מוציא את הרץ \"הבעייתי\" לפני שהוא נכלא, ומחכה שהלבן ייקח סיכונים. האהובה על קרפוב, ואחת הפתיחות האהובות על קרלסן.","chs":["הרעיונות הגדולים","השיטה הקלאסית: 4...♗f5","שיטת ההתקדמות: 3.e5","מלכודת: מט חנוק במהלך 6","מלכודת: המלכה של רטי","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"qg","kind":"opening","title":"גמביט המלכה","sub":"1.d4 d5 2.c4","level":"1400–1800","c1":"#7c3aed","c2":"#4c1d95","intro":"הפתיחה הקלאסית של אגף המלכה. הלבן \"מציע\" חייל כדי למשוך את החייל השחור מהמרכז. אבל זה לא גמביט אמיתי: השחור כמעט אף פעם לא יכול לשמור על החייל. בקורס: הרעיונות, שלוש שיטות, ושלוש מלכודות מפורסמות.","chs":["הרעיונות הגדולים","הגמביט המקובל: אל תשמרו על החייל!","הגמביט הנדחה: המבצר של השחור","שיטת ההחלפה: \"התקפת המיעוט\"","מלכודת הפיל","מלכודת לסקר: הכתרה לפרש!","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"opera","kind":"game","title":"משחק האופרה: מורפי, 1858","sub":"Morphy – Duke Karl & Count Isouard, Paris 1858","level":"1400–1800","c1":"#6d28d9","c2":"#1e1b4b","intro":"פריז, 1858. בזמן הצגה בבית האופרה, האמריקאי פול מורפי — אולי השחקן המוכשר ביותר של המאה ה-19 — שיחק נגד שני אצילים שהתייעצו ביניהם: הדוכס קרל מברונסוויק והרוזן איזואר. המשחק נמשך 17 מהלכים בלבד, והוא עד היום השיעור הטוב ביותר על פיתוח מהיר.","chs":["הפתיחה: מי מפתח מהר יותר?","ההתקפה: הקרבה אחרי הקרבה","הסיום: הקרבת המלכה","שחקו כמו מורפי"]},{"id":"immortal","kind":"game","title":"\"המשחק האלמותי\": אנדרסן, 1851","sub":"Anderssen – Kieseritzky, London 1851","level":"1400–1800","c1":"#b91c1c","c2":"#450a0a","intro":"לונדון, 1851. אדולף אנדרסן מגרמניה, שזכה באותה שנה בטורניר הבינלאומי הראשון בהיסטוריה, שיחק משחק ידידות נגד ליונל קיזריצקי. בסוף המשחק אנדרסן ויתר על שני צריחים, רץ ומלכה — ונתן מט עם שלושת הכלים הקלים שנשארו לו. המנוע של היום מוצא בו טעויות משני הצדדים, אבל זה עדיין אחד המשחקים היפים ביותר שנשמרו.","chs":["גמביט המלך: הכל או כלום","ההקרבות","שחקו כמו אנדרסן"]},{"id":"evergreen","kind":"game","title":"\"המשחק הירוק-עד\": אנדרסן, 1852","sub":"Anderssen – Dufresne, Berlin 1852","level":"1400–1800","c1":"#15803d","c2":"#052e16","intro":"ברלין, 1852. שנה אחרי \"המשחק האלמותי\", אנדרסן שיחק משחק ידידות נגד ז'אן דופרן. השחקן וההיסטוריון וילהלם שטייניץ קרא לו \"ירוק-עד בזר הדפנה של אנדרסן\" — והשם נשאר. בסוף: הקרבת צריח, הקרבת מלכה, ומט עם הרצים.","chs":["גמביט אוונס: חייל תמורת זמן","הקומבינציה הירוקה-עד","שחקו כמו אנדרסן"]},{"id":"century","kind":"game","flip":true,"title":"\"משחק המאה\": פישר בן ה-13","sub":"D. Byrne – R. Fischer, New York 1956","level":"1400–1800","c1":"#0369a1","c2":"#0c1e3a","intro":"ניו יורק, 1956. בובי פישר, בן 13 בלבד, משחק בשחור נגד דונלד ביירן — אחד השחקנים החזקים בארצות הברית. פישר מקריב את המלכה שלו, ומקבל בתמורה כמות עצומה של חומר. עיתונאי השחמט כינו את המשחק \"משחק המאה\". פישר הפך מאוחר יותר לאלוף העולם.","chs":["הפתיחה והטעות של הלבן","הקרבת המלכה ו\"טחנת הרוח\"","הסיום: מט עם כלים קלים","שחקו כמו פישר"]}];
+/* ---------- Academy: opening courses and annotated games (regular pieces) ---------- */
+// ACAD courses come from the data files. Chapter types: 'learn' (step through with arrows, ask-the-move stops) and 'train' (play the lines from memory).
+const FIG={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘'};
+const BIDI=/(?:\d+\.(?:\.\.)?|\.\.\.)?(?:O-O(?:-O)?|[♔♕♖♗♘]?[a-h]?[1-8]?x?[a-h][1-8](?:=[♕♖♗♘])?)[+#]?[!?]*/g;
+const bd=s=>(s||'').replace(BIDI,m=>`<bdi dir="ltr">${m}</bdi>`);
+const figSan=s=>s.replace(/^[KQRBN]/,x=>FIG[x]).replace(/=([QRBN])/,(m,x)=>'='+FIG[x]);
+const AC={course:null,ch:0,i:0,c:null,plies:[],wait:false,tr:null,solved:new Set()};
+if(!saved.acad)saved.acad={};
+// ----- premium access: course content lives in Supabase and is readable only by active subscribers (RLS) -----
+let ACAD=[],XL={};const PREM={state:'unknown',plan:null,exp:null,loading:null};
+const PLANS=[{id:'m1',name:'חודשי',price:49,per:'לחודש'},{id:'m6',name:'חצי שנתי',price:229,per:'לחצי שנה',note:'חיסכון של 65 ₪'},{id:'m12',name:'שנתי',price:350,per:'לשנה',note:'הכי משתלם · כ-29 ₪ לחודש'}];
+const PAY_CONTACT={text:'שלחו הודעה לטל בוואטסאפ',url:'https://wa.me/972547860079?text='+encodeURIComponent('שלום טל, אני רוצה להצטרף למנוי של טל-שחמט (האקדמיה והתרגילים למתקדמים).')};
+async function gunzipB64(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+ const st=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(st).text())}
+function acadAccess(cid){return PREM.state==='active'&&ACAD.some(c=>c.id===cid)}
+async function acadLoad(){
+ if(PREM.loading)return PREM.loading;
+ PREM.loading=(async()=>{
+  if(!sb||!me){PREM.state='none';ACAD=[];XL={};return}
+  try{const {data:s}=await sb.rpc('my_subscription');const row=(s||[])[0];
+   PREM.plan=row?row.plan:null;PREM.exp=row?row.expires_at:null;
+   if(!row||!row.active){PREM.state=row?'expired':'none';ACAD=[];XL={};return}
+   const {data,error}=await sb.from('premium_content').select('id,gz').order('ord');if(error)throw error;
+   const objs=await Promise.all((data||[]).map(async r=>[r.id,await gunzipB64(r.gz)]));
+   ACAD=objs.filter(([id])=>id!=='xlessons').map(x=>x[1]);XL=(objs.find(([id])=>id==='xlessons')||[0,{}])[1];PREM.state=ACAD.length?'active':'none';
+  }catch(e){console.warn('academy load',e);PREM.state='error'}
+ })();
+ try{await PREM.loading}finally{PREM.loading=null}
+ const v=location.hash.slice(1);if(v==='course')renderCourse();else if(v==='acad')renderAcad();
+}
+function acadProg(cid){return saved.acad[cid]||(saved.acad[cid]={done:[],train:{}})}
+// builds the position list for a learn chapter: each step may add one move (or an ask answer)
+function acadBuild(ch){
+ const c=new Chess(ch.fen||undefined);const pre=x=>{for(const m of x.split(' ').filter(Boolean))c.move(m,{sloppy:true})};if(ch.pre)pre(ch.pre);
+ const pos=[{fen:c.fen(),last:null,ply:c.history().length}];
+ for(const st of ch.steps){if(st.pre){c.reset();pre(st.pre)}const m=st.m?c.move(st.m,{sloppy:true}):null;
+  if(st.m&&!m)console.warn('academy: illegal move',st.m,ch.id);
+  pos.push({fen:c.fen(),last:m,ply:c.history().length,san:m?m.san:null,turn:c.turn()})}
+ return pos}
+async function acadOpen(cid,chIdx=0){
+ if(!acadAccess(cid)&&me&&PREM.state!=='active')await acadLoad();
+ const co=ACAD.find(x=>x.id===cid);
+ if(!co){AC.course=null;AC.lock=cid;if(location.hash!=='#acad')location.hash='#acad';else renderAcad();return}
+ AC.lock=null;AC.course=co;AC.ch=chIdx;AC.i=0;AC.tr=null;
+ if(location.hash!=='#acad')location.hash='#acad';else renderAcad()}
+function acadChapter(){return AC.course.chapters[AC.ch]}
+function renderAcad(){
+ const box=$('#acadBox');const vw=$('#v-acad');if(vw)vw.classList.toggle('locked',!AC.course&&!!AC.lock);if(!AC.course){if(AC.lock)return renderAcadLock(AC.lock);renderAcadIndex();return}
+ const co=AC.course,ch=acadChapter(),pr=acadProg(co.id);
+ $('#acTitle').innerHTML=`<small>${co.kind==='game'?'ניתוח משחק':'קורס פתיחה'} · ${co.level||''}</small>${co.title}`;
+ $('#acSub').textContent=co.sub||'';
+ $('#acChapters').innerHTML=`<details class="acdet"><summary><span>פרק ${AC.ch+1} מתוך ${co.chapters.length}</span><b>${bd(ch.t)}</b><i>כל הפרקים ▾</i></summary><div class="acchs">${co.chapters.map((c,i)=>`<button class="acch ${i===AC.ch?'on':''} ${pr.done.includes(c.id)?'done':''}" data-i="${i}"><b>${pr.done.includes(c.id)?'✓':i+1}</b><span>${bd(c.t)}</span></button>`).join('')}</div></details>`;
+ $$('#acChapters [data-i]').forEach(b=>b.onclick=()=>{AC.ch=+b.dataset.i;AC.i=0;AC.tr=null;renderAcad();$('#acText').scrollIntoView({block:'nearest',behavior:'smooth'})});
+ if(ch.type==='train')return renderTrain();
+ AC.pos=acadBuild(ch);acadShow();
+}
+function renderAcadIndex(){
+ $('#acTitle').innerHTML='<small>אקדמיה · 1400–1800</small>בחרו קורס';$('#acSub').textContent='';$('#acChapters').innerHTML='';
+ $('#acText').innerHTML=ACAT.map(co=>`<button class="acpick" data-c="${co.id}"><b>${bd(co.title)}</b><span>${co.sub||''}</span></button>`).join('');
+ $$('#acText [data-c]').forEach(b=>b.onclick=()=>acadOpen(b.dataset.c));$('#acNav').hidden=true;$('#acMoves').innerHTML='';
+ const c=new Chess();draw($('#bAcad'),{get:s=>c.get(s),click(){},drop(){}});acadArrows([],[])}
+function acadStep(){return acadChapter().steps[AC.i-1]||null}
+function acadShow(anim){
+ const ch=acadChapter(),st=acadStep(),pos=AC.pos[AC.i];const c=new Chess(pos.fen);AC.c=c;AC.wait=false;
+ const ask=ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i)?ch.steps[AC.i]:null; // the next step is a question: ask it on this position
+ const flip=!!(ch.flip!==undefined?ch.flip:AC.course.flip);
+ draw($('#bAcad'),{get:s=>c.get(s),flip,last:pos.last,check:c.in_check()?kingSq(c,c.turn()):null,anim,
+  click:sq=>acadClick(sq),drop:(f,t)=>acadTry(f,t),canDrag:sq=>{const p=c.get(sq);return !!(ask&&p&&p.color===c.turn())}});
+ let html='';
+ if(AC.i===0)html=`<p class="acintro">${bd(ch.intro||AC.course.intro)}</p>`;
+ else if(st){const lbl=pos.san?`<span class="acmv">${moveLabel(pos.ply,figSan(pos.san))}${st.g||''}</span>`:'';html=lbl+`<p>${bd(st.t)}</p>`}
+ if(ask){AC.wait=true;html+=`<div class="acask"><b>מה המהלך?</b><p>${bd(ask.ask)}</p><div class="row"><button class="btn" id="acHint">רמז</button><button class="btn" id="acShow">הראו לי</button></div></div>`}
+ $('#acText').innerHTML=html;
+ acadArrows(AC.i?(st&&st.a)||[]:ch.a0||[],AC.i?(st&&st.c)||[]:ch.c0||[]);
+ const last=ch.steps.length;
+ $('#acNav').hidden=false;$('#acCount').textContent=`${AC.i} / ${last}`;
+ $('#acPrev').disabled=AC.i===0;$('#acFirst').disabled=AC.i===0;
+ $('#acNext').disabled=AC.i>=last||!!ask;$('#acLast').disabled=AC.i>=last||!!ask;
+ $('#acNext').textContent=AC.i>=last?'סוף הפרק':'הבא';
+ if(ask){$('#acHint').onclick=()=>{$('.acask p').innerHTML+=`<br><em>${bd(ask.h||'חפשו מהלך כוחני: שח, אכילה או איום.')}</em>`;$('#acHint').disabled=true;if(ask.hs)acadArrows([],[ask.hs])};
+  $('#acShow').onclick=()=>acadSolve(true)}
+ if(AC.i>=last){const pr=acadProg(AC.course.id);if(!pr.done.includes(ch.id)){pr.done.push(ch.id);save();
+  $$('#acChapters .acch')[AC.ch]?.classList.add('done')}
+  const nx=AC.course.chapters[AC.ch+1];$('#acText').innerHTML+=`<div class="acend">הפרק הושלם ✓ ${nx?`<button class="btn go" id="acNextCh">לפרק הבא: ${nx.t}</button>`:''}</div>`;
+  if(nx)$('#acNextCh').onclick=()=>{AC.ch++;AC.i=0;renderAcad()}}
+ renderAcMoves();
+}
+function moveLabel(ply,san){const n=Math.ceil(ply/2);return ply%2?`${n}. ${san}`:`${n}... ${san}`}
+function renderAcMoves(){
+ const ch=acadChapter();if(ch.type==='train')return;let h='';
+ let first=true;AC.pos.forEach((p,i)=>{if(!i||!p.san)return;if(i>AC.i&&!$('#acMoves').dataset.all)return;const st=ch.steps[i-1];
+  const n=Math.ceil(p.ply/2);h+=`${p.ply%2?`<span class="n">${n}.</span>`:first?`<span class="n">${n}...</span>`:''}`;first=false;h+=`<button class="${i===AC.i?'on':''}" data-p="${i}">${figSan(p.san)}${st.g||''}</button> `});
+ $('#acMoves').innerHTML=h||'<span class="small">המהלכים יופיעו כאן</span>';
+ $$('#acMoves [data-p]').forEach(b=>b.onclick=()=>{AC.i=+b.dataset.p;acadShow()});
+ const on=$('#acMoves .on');if(on)on.scrollIntoView({block:'nearest'})}
+function acadGo(d){const ch=acadChapter();if(ch.type==='train')return;const n=Math.max(0,Math.min(ch.steps.length,AC.i+d));
+ if(d>0&&ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i))return;if(n===AC.i)return;const fwd=n===AC.i+1;AC.i=n;
+ const p=AC.pos[AC.i];acadShow(fwd&&p.last?{from:p.last.from,to:p.last.to}:null);if(fwd&&p.last)snd(!!p.last.captured)}
+function acadClick(sq){if(!AC.wait)return;const c=AC.c;
+ if(AC.sel&&AC.sel!==sq){const f=AC.sel;AC.sel=null;return acadTry(f,sq)}
+ const p=c.get(sq);if(p&&p.color===c.turn()){AC.sel=sq;const el=$('#bAcad');el.querySelectorAll('.sel,.t').forEach(x=>x.classList.remove('sel','t'));
+  el.querySelector(`[data-sq="${sq}"]`).classList.add('sel');c.moves({square:sq,verbose:true}).forEach(m=>el.querySelector(`[data-sq="${m.to}"]`).classList.add('t'))}}
+// promotion picker: lets the student choose the piece (needed for underpromotion lessons)
+function acadPromo(c,from,to,cb){if(!isPromo(c,from,to))return false;const w=c.turn()==='w';
+ const box=document.createElement('div');box.className='acpromo';box.innerHTML='<p>לאיזה כלי להפוך את החייל?</p><div>'+[['q',w?'♕':'♛'],['r',w?'♖':'♜'],['b',w?'♗':'♝'],['n',w?'♘':'♞']].map(([t,g])=>`<button data-pp="${t}">${g}</button>`).join('')+'</div>';
+ $('#bAcad').parentElement.appendChild(box);box.onclick=e=>{const b=e.target.closest('[data-pp]');box.remove();if(b)cb(b.dataset.pp);else acadShow()};return true}
+function acadTry(from,to,pp){
+ const ch=acadChapter(),ask=ch.steps[AC.i];if(!ask||!ask.ask)return;const c=new Chess(AC.pos[AC.i].fen);
+ if(!pp&&acadPromo(c,from,to,x=>acadTry(from,to,x)))return;
+ const m=c.move({from,to,promotion:pp||'q'});if(!m)return acadShow();
+ if(ask.ok.includes(m.san)||ask.ok.includes(m.san.replace(/[+#]/,''))){snd(true);acadSolve(false,{from,to});return}
+ snd(false);const bad=(ask.no||{})[m.san]||(ask.no||{})[m.san.replace(/[+#]/,'')]||'לא המהלך שחיפשנו. נסו שוב!';
+ AC.sel=null;acadShow();const w=$('.acask');if(w){const p=document.createElement('p');p.className='why';p.innerHTML=`<bdi dir="ltr">${figSan(m.san)}?</bdi> ${bd(bad)}`;w.appendChild(p);w.classList.add('bad')}
+}
+function acadSolve(shown,anim){
+ const ch=acadChapter();AC.solved.add(ch.id+':'+AC.i);AC.i++;const p=AC.pos[AC.i];
+ acadShow(anim?null:{from:p.last.from,to:p.last.to});
+ if(!shown){fxBurst($('#bAcad'),p.last.to,{text:'!',n:18});const pr=acadProg(AC.course.id);pr.asks=(pr.asks||0)+1;save()}
+ $('#acText').insertAdjacentHTML('afterbegin',`<div class="acgood">${shown?'זה המהלך:':'מצוין! מצאתם את המהלך.'}</div>`)}
+// ----- arrows and circles over the board -----
+function acadArrows(arrows,circles){
+ const b=$('#bAcad');let svg=$('#acSvg');if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='acSvg';svg.setAttribute('viewBox','0 0 8 8');b.parentElement.appendChild(svg)}
+ const flip=AC.course&&!!(acadChapter().flip!==undefined?acadChapter().flip:AC.course.flip);
+ const xy=sq=>{let f=sq.charCodeAt(0)-97,r=8-+sq[1];if(flip){f=7-f;r=7-r}return[f+.5,r+.5]};
+ const COL={g:'#15803d',r:'#dc2626',b:'#2563eb',y:'#eab308'};
+ let h='<defs>'+Object.entries(COL).map(([k,c])=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')+'</defs>';
+ for(const a of circles){const k=a[2]||'g';const[x,y]=xy(a.slice(0,2));h+=`<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="${COL[k]}" stroke-width=".07" opacity=".85"/>`}
+ for(const a of arrows){const k=a[4]||'g';const[x1,y1]=xy(a.slice(0,2)),[x2,y2]=xy(a.slice(2,4));const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);const ex=x2-dx/L*.32,ey=y2-dy/L*.32;
+  const knight=Math.abs(dx)*Math.abs(dy)===2;
+  const d=knight?(Math.abs(dx)>Math.abs(dy)?`M${x1} ${y1}L${x2} ${y1}L${x2} ${y2-Math.sign(dy)*.32}`:`M${x1} ${y1}L${x1} ${y2}L${x2-Math.sign(dx)*.32} ${y2}`):`M${x1+dx/L*.2} ${y1+dy/L*.2}L${ex} ${ey}`;
+  h+=`<path d="${d}" fill="none" stroke="${COL[k]}" stroke-width=".16" stroke-linecap="round" stroke-linejoin="round" opacity=".82" marker-end="url(#ah${k})"/>`}
+ svg.innerHTML=h}
+// ----- move trainer: play the chapter lines from memory, mistakes come back -----
+function renderTrain(){
+ const ch=acadChapter(),pr=acadProg(AC.course.id);$('#acNav').hidden=true;
+ if(!AC.tr){
+  $('#acText').innerHTML=`<p class="acintro">${ch.intro||'משחקים את השורות מהזיכרון. המחשב משחק את הצד השני. טעות? מראים לכם את המהלך הנכון, והשורה תחזור שוב בהמשך.'}</p><div class="aclines">${ch.lines.map((l,i)=>{const s=pr.train[ch.id+':'+i]||{ok:0};return `<button class="acline ${s.ok>=2?'mast':''}" data-l="${i}"><b>${bd(l.n)}</b><span>${l.side==='b'?'אתם בשחור':'אתם בלבן'} · ${s.ok>=2?'נשלט ✓':s.ok?'עוד סיבוב אחד':'חדש'}</span></button>`}).join('')}</div><button class="btn go" id="acTrAll">אימון חכם: קודם מה שעוד לא נשלט</button>`;
+  $$('#acText [data-l]').forEach(b=>b.onclick=()=>trStart([+b.dataset.l]));
+  $('#acTrAll').onclick=()=>{const order=ch.lines.map((l,i)=>i).sort((a,b)=>((pr.train[ch.id+':'+a]||{ok:0}).ok-(pr.train[ch.id+':'+b]||{ok:0}).ok));trStart(order)};
+  const c=new Chess();draw($('#bAcad'),{get:s=>c.get(s),click(){},drop(){}});acadArrows([],[]);$('#acMoves').innerHTML='';return}
+}
+function trStart(queue){const ch=acadChapter();AC.tr={queue:[...queue],li:queue[0],ply:0,err:0,c:new Chess(),miss:false};trTurn()}
+function trLine(){const ch=acadChapter();return ch.lines[AC.tr.li]}
+function trMoves(){return trLine().moves.split(' ').filter(x=>x&&!/^\d+\./.test(x))}
+function trTurn(anim){
+ const T=AC.tr,l=trLine(),mv=trMoves(),c=T.c,me=l.side||'w';
+ if(T.ply>=mv.length)return trDone();
+ const mine=(c.turn()===me);
+ draw($('#bAcad'),{get:s=>c.get(s),flip:me==='b',last:T.last,check:c.in_check()?kingSq(c,c.turn()):null,anim,
+  click:sq=>trClick(sq),drop:(f,t)=>trTry(f,t),canDrag:sq=>{const p=c.get(sq);return mine&&p&&p.color===me}});
+ AC.sel=null;acadArrows(T.show?[T.show]:[],[]);
+ $('#acText').innerHTML=`<p class="acintro"><b>${bd(l.n)}</b> · מהלך ${Math.floor(T.ply/2)+1} מתוך ${Math.ceil(mv.length/2)}</p><div class="trbar"><i style="width:${Math.round(T.ply/mv.length*100)}%"></i></div><p class="trmsg">${T.msg||(mine?'תורכם: שחקו את המהלך של השורה.':'')}</p>${T.queue.length>1?`<p class="small">בתור: עוד ${T.queue.length-1} שורות</p>`:''}<button class="btn" id="acTrBack">חזרה לרשימת השורות</button>`;
+ $('#acTrBack').onclick=()=>{AC.tr=null;renderTrain()};
+ $('#acMoves').innerHTML=c.history().map((s,i)=>`${i%2?'':`<span class="n">${i/2+1}.</span>`}<button>${figSan(s)}</button>`).join(' ');
+ if(!mine)setTimeout(()=>{if(AC.tr!==T)return;const m=c.move(mv[T.ply]);T.ply++;T.last=m;T.msg='';T.show=null;snd(!!m.captured);trTurn({from:m.from,to:m.to})},550)}
+function trClick(sq){const c=AC.tr.c;if(AC.sel&&AC.sel!==sq){const f=AC.sel;AC.sel=null;return trTry(f,sq)}const p=c.get(sq);
+ if(p&&p.color===c.turn()){AC.sel=sq;const el=$('#bAcad');el.querySelectorAll('.sel,.t').forEach(x=>x.classList.remove('sel','t'));el.querySelector(`[data-sq="${sq}"]`).classList.add('sel');c.moves({square:sq,verbose:true}).forEach(m=>el.querySelector(`[data-sq="${m.to}"]`).classList.add('t'))}}
+function trTry(from,to,pp){const T=AC.tr,c=T.c,want=trMoves()[T.ply];const test=new Chess(c.fen());
+ if(!pp&&acadPromo(test,from,to,x=>trTry(from,to,x)))return;const m=test.move({from,to,promotion:pp||'q'});if(!m)return trTurn();
+ if(m.san===want||m.san.replace(/[+#]/,'')===want.replace(/[+#]/,'')){c.move({from,to,promotion:pp||'q'});T.ply++;T.last=m;T.msg='נכון!';T.show=null;snd(!!m.captured);trTurn()}
+ else{T.err++;T.miss=true;snd(false);const r=new Chess(c.fen()).move(want);T.show=r.from+r.to+'r';T.msg=`לא בשורה הזו. המהלך הוא <bdi dir="ltr">${figSan(want)}</bdi> — שחקו אותו.`;trTurn()}}
+function trDone(){const T=AC.tr,ch=acadChapter(),pr=acadProg(AC.course.id),k=ch.id+':'+T.li;const s=pr.train[k]||(pr.train[k]={ok:0});
+ if(!T.miss){s.ok++;fxConfetti(1500)}else{s.ok=0;T.queue.push(T.li)}save();
+ const msg=T.miss?`השורה הושלמה עם ${T.err} טעויות. היא תחזור בהמשך האימון.`:(s.ok>=2?'שורה נשלטת! כל הכבוד ✓':'מושלם, בלי טעויות! עוד סיבוב אחד והשורה נשלטת.');
+ T.queue.shift();
+ $('#acText').innerHTML=`<div class="acgood">${msg}</div>${T.queue.length?`<button class="btn go" id="acTrNext">לשורה הבאה</button>`:''}<button class="btn" id="acTrBack">לרשימת השורות</button>`;
+ if(T.queue.length)$('#acTrNext').onclick=()=>{AC.tr={queue:T.queue,li:T.queue[0],ply:0,err:0,c:new Chess(),miss:false};trTurn()};
+ $('#acTrBack').onclick=()=>{AC.tr=null;renderTrain()}}
+$('#acPrev').onclick=()=>acadGo(-1);$('#acNext').onclick=()=>acadGo(1);$('#acFirst').onclick=()=>{AC.i=0;acadShow()};$('#acLast').onclick=()=>{const ch=acadChapter();let i=AC.i;while(i<ch.steps.length&&!(ch.steps[i].ask&&!AC.solved.has(ch.id+':'+i)))i++;AC.i=i;acadShow()};
+addEventListener('keydown',e=>{if(!$('#v-acad').classList.contains('on')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowLeft'){acadGo(1);e.preventDefault()}if(e.key==='ArrowRight'){acadGo(-1);e.preventDefault()}});
+bind($('#bAcad'));
+window.__acad={AC,acadOpen,ACAD:()=>ACAD,XL:()=>XL,PREM,acadLoad,startExtra};
+
+// ----- lock screen: what the course holds, the plans, and how to subscribe -----
+function fmtDate(d){try{return new Date(d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'numeric'})}catch(e){return ''}}
+function renderAcadLock(cid){
+ const xl=cid.startsWith('x:')?LESSONS.find(l=>l.id===cid.slice(2)):null;
+ const co=xl?{kind:'x',title:'תרגילים למתקדמים: '+xl.t,sub:'השיעור עצמו פתוח לכולם — התרגילים הנוספים למנויים',chs:['6 תרגילים קשים יותר באותו נושא','אתגרי מספר מהלכים, משבצות מסוכנות וסדר אכילה','עמדות שנבדקו במנוע']}:(ACAT.find(x=>x.id===cid)||ACAT[0]);
+ $('#acTitle').innerHTML=`<small>${co.kind==='x'?'חברים על הלוח':co.kind==='game'?'ניתוח משחק':'קורס פתיחה'}${co.level?' · '+co.level:''}</small>${co.title}`;
+ $('#acSub').textContent=co.sub||'';$('#acNav').hidden=true;$('#acMoves').innerHTML='';
+ $('#acChapters').innerHTML=`<div class="aclockchs"><b>מה בקורס:</b><ol>${co.chs.map(t=>`<li>${bd(t)}</li>`).join('')}</ol></div>`;
+ const why=PREM.state==='expired'?`<p class="aclockwhy">המנוי שלך הסתיים${PREM.exp?' ב-'+fmtDate(PREM.exp):''}. אפשר לחדש אותו בכל רגע.</p>`
+  :PREM.state==='error'?`<p class="aclockwhy">לא הצלחנו לבדוק את המנוי. בדקו את החיבור לאינטרנט ונסו שוב.</p>`
+  :!me?`<p class="aclockwhy">כבר יש לכם מנוי? <a href="#login">היכנסו לחשבון</a> והקורסים ייפתחו.</p>`:'';
+ $('#acText').innerHTML=`<div class="aclock"><div class="aclockic" aria-hidden="true">🔒</div><h3>${xl?'התרגילים למתקדמים פתוחים למנויים':'האקדמיה פתוחה למנויים'}</h3>
+  <p>המנוי פותח את כל האקדמיה — 9 קורסים מעמיקים: חמש פתיחות וארבעה ניתוחי משחקים קלאסיים — ועוד כ-90 תרגילים למתקדמים בכל 15 השיעורים של "חברים על הלוח".</p>${why}
+  <div class="acplans">${PLANS.map(p=>`<div class="acplan ${p.id==='m12'?'best':''}"><b>${p.name}</b><span class="pr">${p.price} ₪</span><span class="per">${p.per}</span>${p.note?`<span class="nt">${p.note}</span>`:''}</div>`).join('')}</div>
+  <div class="achow"><b>איך מצטרפים?</b><ol><li>שולחים הודעה לטל (054-7860079), בוחרים מסלול ומשלמים.</li><li>טל פותח לכם חשבון באתר (או משתמש בחשבון הקיים) ומפעיל את המנוי.</li><li>נכנסים עם שם המשתמש והקוד — וכל האקדמיה פתוחה.</li></ol>
+  <a class="btn go" href="${PAY_CONTACT.url}" target="_blank" rel="noopener">${PAY_CONTACT.text}</a></div>
+  <button class="btn" id="acBackC">→ חזרה לקורסים</button></div>`;
+ $('#acBackC').onclick=()=>{AC.lock=null;location.hash='#course'};$('#acBackC').textContent=xl?'→ חזרה לשיעורים':'→ חזרה לקורסים';
+ const c=new Chess();draw($('#bAcad'),{get:s=>c.get(s),click(){},drop(){}});acadArrows([],[]);
+}
+
 ADVL.forEach(l=>{LESSONS.push({id:l.id,k:l.k,t:l.t,d:l.d,track:'adv'});SCRIPTS[l.id]=l.steps});
 const PRAISE=['יופי!','מעולה!','כל הכבוד!','איזה אלופים!','בדיוק ככה!'];
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
@@ -3209,6 +3422,7 @@ function lsMoves(t){t=t||LS.pk;const f=FILES.indexOf(LS.at[0]),r=+LS.at[1],out=[
  if(t==='k')KG.forEach(([a,b])=>{if(onB(f+a,r+b)){const sq=SQ(f+a,r+b);if(lsOcc(sq)!=='f'&&!attackedBy(sq))out.push(sq)}});
  if(t==='p'){const one=SQ(f,r+1);if(onB(f,r+1)&&!lsOcc(one)){out.push(one);const two=SQ(f,r+2);if(r===2&&!lsOcc(two))out.push(two)}
   [-1,1].forEach(a=>{if(onB(f+a,r+1)&&lsOcc(SQ(f+a,r+1))==='e')out.push(SQ(f+a,r+1))})}
+ {const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st&&st.safe&&t!=='k')return out.filter(x=>!attackedBy(x))}
  return out}
 function lsDiag(){const f=FILES.indexOf(LS.at[0]),r=+LS.at[1],out=[];[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{for(let k=1;k<8;k++){if(!onB(f+a*k,r+b*k))break;out.push(SQ(f+a*k,r+b*k))}});return out}
 const isDark=sq=>(FILES.indexOf(sq[0])+ +sq[1])%2===1;
@@ -3253,6 +3467,7 @@ function lsTry(to,animate){
   if(LS.pk==='r'&&lsDiag().includes(to))speak('אופס, זה באלכסון! אני נוסע רק ישר.','sad');
   else if(LS.pk==='k'&&attackedBy(to))speak('זהירות! המשבצת הזאת מסוכנת.','wow');
   else if(LS.pk==='p'&&+to[1]<+LS.at[1])speak('חייל לא הולך אחורה!','sad');
+  else if(st.safe&&attackedBy(to))speak('זהירות! המשבצת הזאת מותקפת. מצאו דרך בטוחה.','wow');
   return}
  const from=LS.at;LS.at=to;LS.last={from,to};LS.moves++;LS.sel=null;
  const e=enemyAt(to);if(e)LS.enemies=LS.enemies.filter(x=>x!==e);
@@ -3262,6 +3477,7 @@ function lsTry(to,animate){
  const won=st.task==='stars'?!LS.stars.length:!LS.enemies.length;
  lsDraw(animate?{from,to}:null);
  if(won)success(`${praise()}${extra} עשיתם את זה ב־${LS.moves} ${LS.moves===1?'מהלך':'מהלכים'}.`);
+ else if(st.par&&LS.moves>=st.par){LS.done=true;speak(`אפשר בפחות מהלכים! ננסה שוב — עד ${st.par} מהלכים.`,'wow');setTimeout(()=>{if(SCRIPTS[LS.id][LS.i]===st)lsStep()},1800)}
  else{LS.sel=to;lsDraw()}
 }
 function lsNextBtn(){const b=$('#lsNext');b.disabled=false;b.textContent=LS.i>=SCRIPTS[LS.id].length-1?'לקורס':'המשך'}
@@ -3273,10 +3489,16 @@ function lsStep(){
  LS.sel=null;LS.last=null;LS.moves=0;LS.done=!st.task;LS.ply=0;
  const ch=$('#lsChar');ch.classList.toggle('shake',!!st.shake);ch.classList.toggle('bounce',!st.shake);
  $('#lsNext').disabled=!!st.task;$('#lsNext').textContent=LS.i>=SCRIPTS[LS.id].length-1?'לקורס':'המשך';
+ if(st.xend){saved.xdone=saved.xdone||[];const b=LS.id.slice(2);if(!saved.xdone.includes(b)){saved.xdone.push(b);save()}confetti();snd(true)}
  if(st.badge){if(!saved.badges.includes(LS.id)){saved.badges.push(LS.id);save();stars()}confetti();snd(true)}
  lsDraw();speak(st.say,st.mood||'happy',st.v);
  if(st.tour){let j=0;LS.tourT=setInterval(()=>{if(j>=st.tour.length){clearInterval(LS.tourT);return}const from=LS.at;LS.at=st.tour[j++];LS.last={from,to:LS.at};lsDraw({from,to:LS.at})},1100)}
 }
+async function startExtra(id){const L=LESSONS.find(l=>l.id===id);if(!L)return;
+ if(!XL[id]&&me&&PREM.state!=='active')await acadLoad();
+ if(!XL[id]){AC.course=null;AC.lock='x:'+id;if(location.hash!=='#acad')location.hash='#acad';else renderAcad();return}
+ SCRIPTS['x-'+id]=XL[id];LS.id='x-'+id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
+ $('#lsTitle').textContent=`תרגילים למתקדמים: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
 function startLesson(id){const L=LESSONS.find(l=>l.id===id);LS.id=id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
  $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
@@ -3285,8 +3507,10 @@ function renderCourse(){
  const box=$('#courseBox'),n=LESSONS.filter(l=>saved.badges.includes(l.id)).length;
  box.innerHTML=`<h1>חברים על הלוח</h1><p class="small">הקורס של טל-שחמט: במסלול הראשון כל כלי מציג את עצמו ומראה איך הוא זז, ובמסלול השני לומדים את הטריקים של האלופים. בסוף כל שיעור מקבלים תג. השלמתם ${n} מתוך ${LESSONS.length} שיעורים.</p>
  <div class="cast">${Object.keys(CAST).map(k=>`<figure>${chHtml(k,'bounce')}<figcaption>${CAST[k].name}</figcaption></figure>`).join('')}</div>
- ${[['basic','מסלול ראשון: מכירים את הכלים','לגילאי 5–7: כל כלי מציג את עצמו'],['adv','מסלול שני: למתקדמים','טקטיקות, תבניות מט ופתיחות — כמו אלופים']].map(([tr,h,sub])=>{const ls=LESSONS.filter(l=>(l.track||'basic')===tr);return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="lessons">${ls.map(l=>{const i=LESSONS.indexOf(l),done=saved.badges.includes(l.id);return `<button class="lcard open" data-l="${l.id}">${chHtml(l.k)}<b>${i+1}. ${l.t}</b><span>${l.d}</span>${done?'<em>הושלם ✓</em>':'<em>לשיעור</em>'}</button>`}).join('')}</div>`}).join('')}`;
- box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLesson(b.dataset.l));
+ ${[['basic','מסלול ראשון: מכירים את הכלים','לגילאי 5–7: כל כלי מציג את עצמו'],['adv','מסלול שני: למתקדמים','טקטיקות, תבניות מט ופתיחות — כמו אלופים']].map(([tr,h,sub])=>{const ls=LESSONS.filter(l=>(l.track||'basic')===tr);return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="lessons">${ls.map(l=>{const i=LESSONS.indexOf(l),done=saved.badges.includes(l.id);const xd=(saved.xdone||[]).includes(l.id),xo=PREM.state==='active';return `<div class="lwrap"><button class="lcard open" data-l="${l.id}">${chHtml(l.k)}<b>${i+1}. ${l.t}</b><span>${l.d}</span>${done?'<em>הושלם ✓</em>':'<em>לשיעור</em>'}</button><button class="lx ${xo?'':'locked'}" data-x="${l.id}">${xd?'✓ ':''}תרגילים למתקדמים${xo?'':' 🔒'}</button></div>`}).join('')}</div>`}).join('')}
+ <h2 class="trackh">מסלול שלישי: אקדמיה <small class="small">· לשחקנים מדורגים 1400–1800: פתיחות לעומק וניתוח משחקים</small></h2><div class="acards">${ACAT.map(co=>{const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,open=PREM.state==='active';return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${co.kind==='game'?'ניתוח משחק':'קורס פתיחה'} · ${n} פרקים</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${d} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}).join('')}</div>`;
+ box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLesson(b.dataset.l));box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>startExtra(b.dataset.x));
+ box.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>acadOpen(b.dataset.ac));
 }
 window.__tc={LS,SCRIPTS,LESSONS,lsMoves,startLesson,attackedBy};
 
@@ -3296,6 +3520,20 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#i
 $('#installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true;toast('האפליקציה הותקנה! אפשר לפתוח אותה ממסך הבית.')});
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+// ----- "install as an app" banner (home screen only; hidden inside the installed app) -----
+let instEv=null;const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instBanner()});
+window.addEventListener('appinstalled',()=>{instEv=null;saved.instDone=1;store.set(saved);instBanner()});
+function instBanner(){let b=$('#instBar');const show=location.hash.replace('#','')in{'':1,home:1}&&!isStandalone()&&!saved.instHide&&!saved.instDone&&(instEv||isIOS||/android/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches);
+ if(!show){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='instBar';b.innerHTML='<img src="icon-192.png" alt=""><div><b>טל-שחמט כאפליקציה</b><span>אייקון במסך הבית, מסך מלא, פותחים בלחיצה</span></div><button class="btn go" id="instGo">התקנה</button><button class="instX" id="instX" aria-label="סגירה">✕</button>';document.body.appendChild(b);
+  $('#instX').onclick=()=>{saved.instHide=1;store.set(saved);instBanner()};
+  $('#instGo').onclick=async()=>{if(instEv){instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted'){saved.instDone=1;store.set(saved)}}catch(e){}instEv=null;instBanner();return}instHelp()}}}
+function instHelp(){const o=document.createElement('div');o.className='instOv';
+ o.innerHTML=`<div class="card"><h3>מוסיפים את טל-שחמט למסך הבית</h3>${isIOS?'<ol><li>פותחים את האתר בדפדפן <b>Safari</b>.</li><li>לוחצים על כפתור השיתוף <span class="ic">⬆︎</span> (ריבוע עם חץ למעלה).</li><li>גוללים ובוחרים <b>"הוספה למסך הבית"</b>.</li><li>לוחצים <b>"הוסף"</b> — והאייקון של טל-שחמט מופיע במסך הבית.</li></ol>':'<ol><li>פותחים את האתר בדפדפן <b>Chrome</b>.</li><li>לוחצים על שלוש הנקודות <span class="ic">⋮</span> למעלה.</li><li>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>.</li><li>מאשרים — והאייקון של טל-שחמט מופיע במסך הבית.</li></ol>'}<button class="btn go" id="instOk">הבנתי</button></div>`;
+ document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==='instOk')o.remove()}}
+window.addEventListener('hashchange',instBanner);setTimeout(instBanner,1500);
 
 /* ---------- Adventure: "המסע לטירת המלך" ---------- */
 const AF='abcdefgh';
@@ -3674,13 +3912,13 @@ window.__adv={AD,ADV,aMoves,aApply,aTerm,aBest,whiteBest,aWinMove,aExact,collect
 
 /* ---------- routing ---------- */
 function route(){
- let v=['home','adv','advl','course','lesson','play','arena','puzzles','rush','me','login','coach'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
+ let v=['home','adv','advl','course','acad','lesson','play','arena','puzzles','rush','me','login','coach'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
  if(v==='lesson'&&!LS.id)v='course';if(v==='advl'&&!AD.L)v='adv';if(v!=='advl'){$('#advOver').hidden=true;if(v!=='lesson'){try{speechSynthesis.cancel()}catch(e){}voiceStop()}}if(v==='adv')renderAdvMap();if(v==='advl')renderAdvLevel();if(v!=='lesson'){try{speechSynthesis.cancel()}catch(e){}clearInterval(LS.tourT)}
- if(v==='course')renderCourse();
+ if(v==='course')renderCourse();if(v==='acad')renderAcad();
  if(v==='login')renderLogin();if(v==='coach')renderCoach();
  if(v==='me')renderMe();if(v==='home')renderHome();if(v==='arena')renderArena();if(v==='play')bars();if(v!=='rush'&&R.on)rzStop();if(v!=='home')heroStop();
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- $$('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $$('nav a').forEach(a=>{if(a.dataset.v===(v==='acad'||v==='lesson'?'course':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 addEventListener('hashchange',route);
 renderPlay();loadPuz(0);renderLearn();route();stars();sbLoad();
@@ -3915,6 +4153,110 @@ main>.note{display:none}
 
 .lesson-board .pc.bk{background-image:var(--bk)}.lesson-board .pc.bq{background-image:var(--bq)}.lesson-board .pc.br{background-image:var(--br)}.lesson-board .pc.bb{background-image:var(--bb)}.lesson-board .pc.bn{background-image:var(--bn)}.lesson-board .pc.bp{background-image:var(--bp)}
 .lesson-board .pc.bk,.lesson-board .pc.bq,.lesson-board .pc.br,.lesson-board .pc.bb,.lesson-board .pc.bn,.lesson-board .pc.bp{background-size:auto 104%;background-position:50% 100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.acb{position:relative;width:var(--bsz);direction:ltr}
+#acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
+.acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
+.acbar{display:flex;align-items:center;justify-content:space-between}.acbar .btn{text-decoration:none;min-height:38px;padding:6px 14px;font-size:15px}
+.aclvl{font-weight:800;font-size:13px;color:#7b5cd6;background:#efe9ff;padding:5px 12px;border-radius:999px}
+#acTitle{margin:0;line-height:1.15}#acTitle small{display:block;font:700 13px Rubik,sans-serif;color:var(--soft);margin-bottom:4px}
+#acSub{margin:-6px 0 0;direction:ltr;text-align:right}
+.acchs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acch{display:flex;align-items:center;gap:8px;text-align:right;border:0;background:light-dark(#f6f1e8,#2b2622);color:var(--ink);border-radius:12px;padding:7px 10px;font:600 14px Rubik,sans-serif;cursor:pointer;line-height:1.2}
+.acch b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:13px}
+.acch.on{background:#7b5cd6;color:#fff}.acch.on b{background:#fff;color:#7b5cd6}.acch.on em{color:#fff}
+.acch.done b{background:#16a34a;color:#fff}
+.actext{flex:1;min-height:120px;overflow:auto;font-size:17px;line-height:1.6;background:light-dark(#fffdf8,#221e1b);border-radius:16px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line)}
+.actext p{margin:0 0 8px}.acintro{color:var(--soft)}
+.acmv{display:inline-block;font:800 20px Rubik,sans-serif;direction:ltr;background:#7b5cd6;color:#fff;padding:2px 12px;border-radius:10px;margin-bottom:8px}
+.acask{margin-top:10px;background:light-dark(#fff7d6,#3a3215);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 2px #f2c94c}
+.acask b{font-size:18px}.acask .row{display:flex;gap:8px;margin-top:6px}.acask .btn{min-height:38px;font-size:15px;padding:6px 14px}
+.acask.bad{animation:badShake .4s ease}.acask .why{color:#b42318;font-weight:600;margin:6px 0 0}
+.acgood{background:#dcfce7;color:#14532d;font-weight:800;border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.acend{margin-top:12px;background:#ecfdf5;border-radius:14px;padding:12px;font-weight:800;color:#065f46;display:grid;gap:8px}
+.acnav{display:flex;gap:6px;align-items:center}.acnav .btn{min-height:42px;padding:6px 12px;font-size:15px}.acnav #acNext{flex:1}
+#acCount{font-weight:800;color:var(--soft);font-size:14px;min-width:54px;text-align:center}
+.acmoves{direction:ltr;text-align:left;font-size:15px;line-height:2;max-height:110px;overflow:auto;padding:4px 2px}
+.acmoves .n{color:var(--soft);margin-inline:4px 2px}.acmoves button{border:0;background:none;font:600 15px Rubik,sans-serif;color:var(--ink);padding:2px 5px;border-radius:7px;cursor:pointer}
+.acmoves button.on{background:#7b5cd6;color:#fff}
+.aclines{display:grid;gap:8px;margin:10px 0}
+.acline{display:grid;text-align:right;border:0;border-radius:14px;padding:10px 14px;background:light-dark(#f6f1e8,#2b2622);color:var(--ink);font:600 16px Rubik,sans-serif;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.acline span{font-size:13px;color:var(--soft)}.acline.mast{box-shadow:0 3px 0 #16a34a;background:#ecfdf5}
+.trbar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 10px}.trbar i{display:block;height:100%;background:#7b5cd6;transition:width .3s}
+.trmsg{font-weight:700}
+.acpick{display:grid;text-align:right;width:100%;border:0;border-radius:16px;padding:14px;margin-bottom:8px;background:light-dark(#f6f1e8,#2b2622);color:var(--ink);font:600 17px Rubik,sans-serif;cursor:pointer}
+.acpick span{font-size:14px;color:var(--soft);direction:ltr;text-align:right}
+@media(max-width:900px){.acb{width:100%}.acadv .panel{max-height:none;position:static}}
+/* academy cards on the course page */
+.acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:10px}
+.acard{position:relative;display:grid;gap:6px;text-align:right;border:0;cursor:pointer;color:#fff;border-radius:22px;padding:18px;min-height:150px;overflow:hidden;font:600 15px Rubik,sans-serif;
+ background:radial-gradient(400px 200px at 100% 0,rgba(255,255,255,.18),transparent 60%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 16px 30px -18px rgba(40,20,70,.7);transition:transform .2s}
+.acard:hover{transform:translateY(-4px)}
+.acard b{font:400 24px "Secular One",Rubik,sans-serif}.acard span{opacity:.9;line-height:1.45}
+.acard .tagn{justify-self:start;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.acard .acprog{font-size:13px;font-weight:800;margin-top:auto}
+.acard i.pcbg{position:absolute;inset-inline-start:-10px;bottom:-14px;width:110px;height:110px;opacity:.25;background-size:contain;background-repeat:no-repeat}
+
+#v-acad{--panel:clamp(360px,35vw,520px);--bsz:min(calc(100svh - var(--hdr) - 60px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),880px)}
+@media(max-width:900px){#v-acad{--bsz:min(calc(100vw - 2*max(3vw,14px)),calc(100svh - 190px))}}
+.acdet{background:light-dark(#f6f1e8,#2b2622);border-radius:14px;padding:4px;width:100%;box-sizing:border-box;align-self:stretch}
+.acpanel>*{align-self:stretch}
+.acdet summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:8px 10px}
+.acdet summary::-webkit-details-marker{display:none}
+.acdet summary span{font-size:12px;color:var(--soft);font-weight:700;grid-column:1}.acdet summary b{grid-column:1;font-size:17px}
+.acdet summary i{grid-row:1/3;grid-column:2;font-style:normal;font-size:13px;font-weight:800;color:#7b5cd6;background:var(--card);padding:6px 10px;border-radius:999px}
+.acdet .acchs{padding:6px}
+.acdet .acch{background:var(--card)}
+
+.acb{position:relative}
+.acpromo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(15,23,42,.72);border-radius:14px;z-index:30;color:#fff;font-weight:800}
+.acpromo div{display:flex;gap:10px}
+.acpromo button{width:64px;height:64px;font-size:44px;line-height:1;border-radius:14px;border:2px solid #fff;background:#f8fafc;color:#111;cursor:pointer}
+.acpromo button:hover{background:#fde68a}
+
+.acard.locked{position:relative}
+.acard .lk{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.35);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
+.aclockchs{background:var(--lt,#f8fafc);border-radius:14px;padding:12px 16px}
+.aclockchs ol{margin:6px 0 0;padding-inline-start:22px;line-height:1.7}
+.aclock{text-align:center;padding:6px 4px}
+.aclockic{font-size:42px}
+.aclock h3{margin:4px 0 8px;font-size:24px}
+.aclockwhy{background:#fef3c7;border-radius:12px;padding:8px 12px;font-weight:700}
+.acplans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.acplan{border:2px solid var(--line,#e2e8f0);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;gap:2px;background:#fff}
+.acplan.best{border-color:#7c3aed;box-shadow:0 6px 18px rgba(124,58,237,.18)}
+.acplan .pr{font-size:26px;font-weight:900;color:#1e1b4b}
+.acplan .per{font-size:13px;color:#64748b}
+.acplan .nt{font-size:12px;font-weight:800;color:#7c3aed}
+.achow{text-align:right;background:#f5f3ff;border-radius:16px;padding:12px 16px;margin:12px 0}
+.achow ol{padding-inline-start:22px;line-height:1.7;margin:6px 0 12px}
+.achow .btn{width:100%}
+@media (max-width:520px){.acplans{grid-template-columns:1fr}}
+.subcell{white-space:nowrap}
+.subcell .on{color:#15803d;font-weight:800}
+.subcell .off{color:#94a3b8}
+.subbtns button{min-height:32px!important;padding:2px 8px!important;font-size:13px!important}
+
+.achow .btn{white-space:normal;height:auto;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3;padding:10px 14px}
+@media (max-width:900px){#v-acad.locked .acb{display:none}}
+
+.lwrap{display:flex;flex-direction:column;gap:6px}
+.lwrap .lcard{flex:1}
+.lx{border:2px dashed #a78bfa;background:#f5f3ff;color:#5b21b6;border-radius:14px;padding:8px 10px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.lx:hover{background:#ede9fe}
+.lx.locked{border-color:#cbd5e1;background:#f8fafc;color:#64748b}
+
+#instBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e5483a;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:560px;margin:auto}
+#instBar img{width:44px;height:44px;border-radius:10px}
+#instBar div{flex:1;display:flex;flex-direction:column;line-height:1.25}
+#instBar span{font-size:13px;color:#64748b}
+#instBar .btn{min-height:40px;padding:6px 16px}
+#instBar .instX{background:none;border:0;font-size:18px;color:#94a3b8;cursor:pointer;padding:4px}
+@media (min-width:900px){#instBar{bottom:20px}}
+.instOv{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;display:grid;place-items:center;padding:16px}
+.instOv .card{background:#fff;border-radius:20px;padding:20px 22px;max-width:420px;width:100%}
+.instOv ol{padding-inline-start:22px;line-height:1.9;margin:10px 0 16px}
+.instOv .ic{display:inline-block;border:1px solid #cbd5e1;border-radius:6px;padding:0 6px}
+.instOv .btn{width:100%}
 </style>
 </body>
 </html>
