@@ -3161,7 +3161,7 @@ if(!saved.acad)saved.acad={};
 // ----- premium access: course content lives in Supabase and is readable only by active subscribers (RLS) -----
 let ACAD=[],XL={};const PREM={state:'unknown',plan:null,exp:null,loading:null};
 const PLANS=[{id:'m1',name:'חודשי',price:49,per:'לחודש'},{id:'m6',name:'חצי שנתי',price:229,per:'לחצי שנה',note:'חיסכון של 65 ₪'},{id:'m12',name:'שנתי',price:350,per:'לשנה',note:'הכי משתלם · כ-29 ₪ לחודש'}];
-const PAY_CONTACT={text:'שלחו הודעה לטל בוואטסאפ',url:'https://wa.me/972547860079?text='+encodeURIComponent('שלום טל, אני רוצה להצטרף למנוי של טל-שחמט (האקדמיה והתרגילים למתקדמים).')};
+const PAY_CONTACT={text:'לפנייה בוואטסאפ',url:'https://wa.me/972547860079?text='+encodeURIComponent('שלום, אשמח לקבל פרטים על מנוי לטל-שחמט (האקדמיה והתרגילים למתקדמים).')};
 async function gunzipB64(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
  const st=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(st).text())}
 function acadAccess(cid){return PREM.state==='active'&&ACAD.some(c=>c.id===cid)}
@@ -3337,7 +3337,7 @@ function renderAcadLock(cid){
  $('#acText').innerHTML=`<div class="aclock"><div class="aclockic" aria-hidden="true">🔒</div><h3>${xl?'התרגילים למתקדמים פתוחים למנויים':'האקדמיה פתוחה למנויים'}</h3>
   <p>המנוי פותח את כל האקדמיה — 9 קורסים מעמיקים: חמש פתיחות וארבעה ניתוחי משחקים קלאסיים — ועוד כ-90 תרגילים למתקדמים בכל 15 השיעורים של "חברים על הלוח".</p>${why}
   <div class="acplans">${PLANS.map(p=>`<div class="acplan ${p.id==='m12'?'best':''}"><b>${p.name}</b><span class="pr">${p.price} ₪</span><span class="per">${p.per}</span>${p.note?`<span class="nt">${p.note}</span>`:''}</div>`).join('')}</div>
-  <div class="achow"><b>איך מצטרפים?</b><ol><li>שולחים הודעה לטל (054-7860079), בוחרים מסלול ומשלמים.</li><li>טל פותח לכם חשבון באתר (או משתמש בחשבון הקיים) ומפעיל את המנוי.</li><li>נכנסים עם שם המשתמש והקוד — וכל האקדמיה פתוחה.</li></ol>
+  <div class="achow"><b>איך מצטרפים?</b><ol><li>מוזמנים לפנות אלינו במספר <bdi dir="ltr">054-7860079</bdi> לבחירת מסלול ולתשלום.</li><li>אנו נפתח לכם חשבון באתר (או נשתמש בחשבון הקיים) ונפעיל את המנוי.</li><li>נכנסים עם שם המשתמש והקוד — וכל תכני המנוי פתוחים.</li></ol>
   <a class="btn go" href="${PAY_CONTACT.url}" target="_blank" rel="noopener">${PAY_CONTACT.text}</a></div>
   <button class="btn" id="acBackC">→ חזרה לקורסים</button></div>`;
  $('#acBackC').onclick=()=>{AC.lock=null;location.hash='#course'};$('#acBackC').textContent=xl?'→ חזרה לשיעורים':'→ חזרה לקורסים';
