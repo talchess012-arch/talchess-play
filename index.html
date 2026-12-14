@@ -4399,7 +4399,7 @@ main>.note{display:none}
 
 .lesson-board .pc.wk,.lesson-board .pc.wq,.lesson-board .pc.wr,.lesson-board .pc.wb,.lesson-board .pc.wn,.lesson-board .pc.wp{background-size:auto 104%;background-position:50% 100%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
 @media(max-width:1400px) and (min-width:1181px){.logo .tag{display:none}nav a{padding:8px 10px;font-size:15px;gap:5px}nav a svg{width:18px;height:18px}.me{font-size:0;padding:3px}.me .av{width:34px;height:34px}}
-#v-lesson{--panel:clamp(330px,33vw,470px);--bsz:min(calc(100svh - var(--hdr) - 150px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),860px)}
+#v-lesson{--panel:clamp(320px,30vw,440px);--bsz:min(calc(100svh - var(--hdr) - 95px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),860px)}
 @media(max-width:900px){#v-lesson{--bsz:min(calc(100vw - 2*max(3vw,14px)),calc(100svh - 190px))}}
 .stage{grid-template-columns:clamp(90px,9vw,130px) minmax(0,1fr)}
 .ch.big{width:clamp(90px,9vw,130px);height:auto;aspect-ratio:200/240}
@@ -4441,6 +4441,15 @@ img.cg{object-fit:contain;object-position:50% 100%;-webkit-user-drag:none;user-s
 .ladder2 .got img.cg{filter:none}
 .ladder2 .now img.cg{filter:drop-shadow(0 0 10px var(--sun));transform:scale(1.12)}
 img.cg{max-width:100%}
+/* lesson on computers: title moves beside the board, so the board can use the full height */
+@media(min-width:901px){
+ #v-lesson{--bsz:min(calc(100svh - var(--hdr) - 66px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),900px);grid-template-areas:"board bar" "board panel" "dots .";grid-template-rows:auto 1fr auto;row-gap:10px}
+ #v-lesson .wrap{display:contents}
+ #v-lesson .bar{grid-area:bar;margin:0;align-self:end}
+ #v-lesson #bLesson{grid-area:board;width:var(--bsz);margin:0}
+ #v-lesson #lsDots{grid-area:dots;margin:-2px 0 0}
+ #v-lesson .lsp{grid-area:panel;align-self:start}
+}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
