@@ -3482,8 +3482,7 @@ function onClick(sq){if(ON.state!=='play')return;const c=ON.c,g=ON.game;if(!g||g
 async function onTry(from,to,anim){const c=ON.c,g=ON.game;if(ON.busy||!g||g.status!=='active')return;
  const m=c.move({from,to,promotion:'q'});ON.sel=null;if(!m)return onDraw();
  ON.last={from,to};snd(!!m.captured);const ply=g.ply;g.ply++;g.last_move_at=new Date().toISOString();onDraw(anim?{from,to}:null);onPanel();
- const end=c.in_checkmate()?'mate':c.in_stalemate()?'stalemate':(c.in_threefold_repetition()||c.insufficient_material()||c.in_draw())?'draw':null;
- ON.busy=true;try{const {error}=await sb.rpc('online_move',{p_game:g.id,p_ply:ply,p_uci:m.from+m.to+(m.promotion||''),p_fen:c.fen(),p_end:end});if(error)throw error}
+ ON.busy=true;try{const {error}=await sb.functions.invoke('online-move',{body:{game:g.id,ply,uci:m.from+m.to+(m.promotion||'')}});if(error)throw error}
  catch(e){toast('המהלך לא נשלח. מסנכרנים…')}finally{ON.busy=false}await onRefresh()}
 async function onSeek(){if(!sb||!me)return;ON.state='seek';onPanel();
  const go=async()=>{if(ON.state!=='seek')return;try{const {data,error}=await sb.rpc('online_seek',{p_tc:ON.tc});if(error)throw error;
