@@ -1,0 +1,19 @@
+# טל-שחמט לילדים (TalChess for Kids)
+
+> Hebrew chess learning app for kids by TalChess (Tal Choresh's chess clubs and lessons). It runs in the browser and installs as an app, at https://talchess.org/edu-games/.
+
+אפליקציית שחמט לילדים בעברית: קורס עם דמויות, חידות, טורניר, משחק נגד המחשב ואקדמיה למתקדמים. אפשר לשחק בדפדפן או להתקין כאפליקציה.
+
+## What's inside
+
+- Adventure: a journey to the king's castle
+- Course: lessons with characters on how the pieces move
+- Play: games against the computer
+- Online: games against other players
+- Tournament
+- Puzzles, plus a timed puzzle race
+
+## Links
+
+- [The app](https://talchess.org/edu-games/): open it in any browser, Hebrew, right to left
+- [TalChess](https://talchess.org/): chess clubs and private lessons with Tal Choresh
