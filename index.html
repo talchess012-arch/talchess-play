@@ -255,6 +255,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 @media (max-width:700px){.amap.photo .node.boss{width:clamp(40px,11%,62px)}.amap.photo .walker{width:clamp(38px,11.5%,60px)}}
 .aboard .asq img.pcfig{width:86%;height:92%;object-fit:contain;object-position:50% 90%;position:relative;z-index:3;pointer-events:none;will-change:transform;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));-webkit-user-drag:none}
 .aboard .asq img.pcfig.foe{filter:drop-shadow(0 0 6px rgba(124,58,237,.7)) drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.aboard{grid-template-rows:repeat(8,minmax(0,1fr))}
+.aboard .asq{overflow:visible;min-height:0}
+.aboard .asq img.pcfig{position:absolute;left:7%;top:3%;width:86%;height:92%;max-width:none;margin:0}
+.aboard .asq .pc2.moving{z-index:20}
 </style>
 </head>
 <body>
@@ -4069,7 +4073,7 @@ function burst(i,kind){const fx=$('#advFx');if(!fx)return;const [x,y,cs]=cellCen
 function slide(m){const sqEl=document.querySelector(`#advBoard [data-i="${m[1]}"] .pc2`);if(!sqEl)return;
  const cs=$('#advBoard').clientWidth/8,dx=((m[0]&7)-(m[1]&7))*cs,dy=((m[0]>>3)-(m[1]>>3))*cs;if(!dx&&!dy)return;
  const isN=AD.b[m[1]]==='N'||AD.b[m[1]]==='n';
- try{sqEl.animate(isN?[{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-cs*.6}px) scale(1.15)`},{transform:'none'}]:[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:Math.min(420,200+Math.hypot(dx,dy)/cs*45),easing:'cubic-bezier(.3,.8,.4,1)'})}catch(e){}}
+ sqEl.classList.add('moving');try{const an=sqEl.animate(isN?[{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-cs*.6}px) scale(1.15)`},{transform:'none'}]:[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:Math.min(420,200+Math.hypot(dx,dy)/cs*45),easing:'cubic-bezier(.3,.8,.4,1)'});an.onfinish=an.oncancel=()=>sqEl.classList.remove('moving')}catch(e){sqEl.classList.remove('moving')}}
 function curTargets(){const L=AD.L;if(AD.sel==null)return [];
  if(L.t==='chess')return AD.c.moves({square:aSq(AD.sel),verbose:true}).map(m=>aIdx(m.to));
  return aMoves(AD.b,'w',L.safe).filter(m=>m[0]===AD.sel).map(m=>m[1])}
