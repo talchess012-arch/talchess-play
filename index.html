@@ -2980,10 +2980,11 @@ async function renderCoach(){
    <div class="row"><input class="inp" data-kn="${c.id}" placeholder="שם הילד (או כמה שמות, מופרדים בפסיק)" maxlength="400"><button class="btn go" data-add="${c.id}">הוספת ילדים</button></div>
    ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>פעילות</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
   <div id="compAdm"></div>
-  <div class="row" style="margin-top:28px"><button class="btn" id="lo2">התנתקות</button></div><div class="say" id="cmsg" hidden></div>`;
+  <div class="row" style="margin-top:28px"><button class="btn" id="lo2">התנתקות</button><button class="btn" id="schemaDl" title="קובץ עם מבנה מסד הנתונים וחוקי ההרשאות, בלי מידע של משתמשים — לשמירה בריפו הפרטי">⬇ גיבוי מבנה מסד הנתונים</button></div><div class="say" id="cmsg" hidden></div>`;
  const msg=(t,k='')=>{const m=$('#cmsg');m.hidden=false;m.className='say '+k;m.textContent=t};
  const call=async body=>{const {data,error}=await sb.functions.invoke('coach-admin',{body});if(error){let d='';try{d=(await error.context.json()).error}catch(_){}throw new Error(d||error.message)}return data};
  $('#lo2').onclick=logout;compCoach($('#compAdm'));
+ $('#schemaDl').onclick=async()=>{try{const {data,error}=await sb.rpc('schema_export');if(error)throw error;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='schema.sql';document.body.appendChild(a);a.click();a.remove();toast('הקובץ schema.sql ירד')}catch(e){msg('ההורדה נכשלה: '+(e.message||e),'bad')}};
  if($('#clC'))$('#clC').onclick=()=>{newCreds=[];renderCoach()};
  if($('#cpC'))$('#cpC').onclick=async()=>{try{await navigator.clipboard.writeText(newCreds.map(c=>`${c.display_name}\tשם משתמש: ${c.username}\tקוד: ${c.code}`).join('\n'));toast('הועתק')}catch(e){toast('לא הצלחנו להעתיק — סמנו את הטבלה והעתיקו ידנית')}};
  $('#addClub').onclick=async()=>{const n=$('#clubName').value.trim();if(n.length<2)return msg('צריך שם לחוג.','bad');const {error}=await sb.from('clubs').insert({name:n,coach_id:me.id});if(error)return msg('לא הצלחנו ליצור חוג: '+error.message,'bad');renderCoach()};
@@ -3412,8 +3413,9 @@ function pzAuto(){const Z=AC.pz,p=acadChapter().puzzles[Z.i],c=Z.c;if(Z.k>=p.l.l
 const ON={state:'lobby',tc:300,game:null,c:new Chess(),me:'w',sel:null,last:null,chan:null,poll:null,tick:null,seekT:null,me_r:null,busy:false,hist:null,view:null,flagSent:false};
 const TCN={0:'בלי שעון',300:'5 דקות',600:'10 דקות'};
 const fmtClk=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function onT0(g){return ON.t0&&ON.t0.id===g.id&&ON.t0.ply===g.ply?ON.t0.at:new Date(g.last_move_at).getTime()}
 function onClocks(){const g=ON.game;if(!g||!g.tc)return null;let w=g.white_ms,b=g.black_ms;
- if(g.status==='active'&&g.ply>=2){const el=Date.now()-new Date(g.last_move_at).getTime();if(g.ply%2===0)w-=el;else b-=el}return{w,b}}
+ if(g.status==='active'&&g.ply>=2){const el=Date.now()-onT0(g);if(g.ply%2===0)w-=el;else b-=el}return{w,b}}
 async function onLoadMe(){if(!sb||!me)return;try{const {data}=await sb.rpc('online_me');ON.me_r=(data||[])[0]||null}catch(e){}}
 async function renderOnline(){
  const P=$('#onPanel');
@@ -3482,7 +3484,7 @@ function onClick(sq){if(ON.state!=='play')return;const c=ON.c,g=ON.game;if(!g||g
  const p=c.get(sq);ON.sel=p&&p.color===ON.me&&ON.sel!==sq?sq:null;onDraw()}
 async function onTry(from,to,anim){const c=ON.c,g=ON.game;if(ON.busy||!g||g.status!=='active')return;
  const m=c.move({from,to,promotion:'q'});ON.sel=null;if(!m)return onDraw();
- ON.last={from,to};snd(!!m.captured);const ply=g.ply;g.ply++;g.last_move_at=new Date().toISOString();onDraw(anim?{from,to}:null);onPanel();
+ ON.last={from,to};snd(!!m.captured);const ply=g.ply;if(g.tc&&ply>=2){const used=Date.now()-onT0(g);if(ON.me==='w')g.white_ms-=used;else g.black_ms-=used}g.ply++;g.last_move_at=new Date().toISOString();ON.t0={id:g.id,ply:g.ply,at:Date.now()};onDraw(anim?{from,to}:null);onPanel();
  ON.busy=true;try{const {error}=await sb.functions.invoke('online-move',{body:{game:g.id,ply,uci:m.from+m.to+(m.promotion||'')}});if(error)throw error}
  catch(e){toast('המהלך לא נשלח. מסנכרנים…')}finally{ON.busy=false}await onRefresh()}
 async function onSeek(){if(!sb||!me)return;ON.state='seek';onPanel();
@@ -3490,7 +3492,7 @@ async function onSeek(){if(!sb||!me)return;ON.state='seek';onPanel();
    if(data){const {data:gg}=await sb.from('online_games').select('*').eq('id',data).maybeSingle();if(gg)return onEnter(gg)}}catch(e){toast('אין חיבור לשרת. מנסים שוב…')}
   ON.seekT=setTimeout(go,2500)};go()}
 async function onCancel(){clearTimeout(ON.seekT);ON.state='lobby';try{await sb.rpc('online_cancel_seek')}catch(e){}onPanel()}
-function onApply(g){ON.game=g;const c=new Chess();let last=null;for(const u of (g.moves||'').split(' ').filter(Boolean)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(m)last={from:m.from,to:m.to}}ON.c=c;ON.last=last}
+function onApply(g){const pg=ON.game;if(pg&&pg.id===g.id&&g.ply!==pg.ply&&!(ON.t0&&ON.t0.id===g.id&&ON.t0.ply===g.ply))ON.t0={id:g.id,ply:g.ply,at:Date.now()};ON.game=g;const c=new Chess();let last=null;for(const u of (g.moves||'').split(' ').filter(Boolean)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(m)last={from:m.from,to:m.to}}ON.c=c;ON.last=last}
 function onEnter(g){clearTimeout(ON.seekT);ON.state='play';ON.me=g.white===me.id?'w':'b';onApply(g);
  if(g.ply===0&&g.status==='active'){snd(true);toast(`נמצא יריב: ${g.white===me.id?g.black_name:g.white_name}. ${ON.me==='w'?'אתם הלבנים — תורכם!':'אתם השחורים.'}`)}
  onSub(g.id);onDraw();onPanel()}
@@ -4532,6 +4534,8 @@ nav .ndd a[aria-current=page]{background:#fff0ee;color:var(--red-b,#e5483a);box-
 @media(max-width:1180px) and (min-width:701px){nav{order:0!important;flex-basis:auto!important;padding-bottom:0!important;justify-content:center}.logo .tag{display:none}.me{font-size:0;padding:3px}.me .av{width:34px;height:34px}nav .ntop{padding:8px 11px;font-size:15px}}
 /* stop double-tap zoom on phones (pinch-zoom still allowed) */
 html,body,button,a,.card,input,select{touch-action:manipulation}
+/* same label weight for links and dropdown buttons in the menu */
+nav .ntop{font-weight:700;font-family:inherit}
 .onclk{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:800;background:#f1f5f9;border-radius:10px;padding:2px 10px;min-width:64px;text-align:center}
 .onclk.run{background:#1e293b;color:#fff}
 .onclk.low{background:#dc2626;color:#fff}
