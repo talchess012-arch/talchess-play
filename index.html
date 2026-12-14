@@ -259,6 +259,22 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .aboard .asq{overflow:visible;min-height:0}
 .aboard .asq img.pcfig{position:absolute;left:7%;top:3%;width:86%;height:92%;max-width:none;margin:0}
 .aboard .asq .pc2.moving{z-index:20}
+/* computers: title goes above the character column so the board can use the full height */
+@media (min-width:981px){
+ .agame{display:grid;grid-template-columns:250px minmax(0,1fr) 250px;grid-template-rows:auto 1fr;grid-template-areas:"head board side2" "side1 board side2";column-gap:22px;row-gap:12px;align-items:start}
+ .agame>.alvlbg{grid-area:1/1/-1/-1}
+ .agame .alevel{display:contents}
+ .agame .ahead{grid-area:head;margin:0;gap:8px;flex-wrap:wrap}
+ .agame .ahead h1{font-size:clamp(20px,1.9vw,26px)}
+ .agame .aside1{grid-area:side1}
+ .agame .aside2{grid-area:side2}
+ .agame .aboardwrap{grid-area:board;width:min(100%,880px,calc(100svh - var(--hdr,72px) - 92px));margin-inline:auto}
+}
+@media (min-width:981px){
+ .agame .achar{width:min(100%,clamp(110px,calc((100svh - 560px)*.75),190px));margin-inline:auto;margin-top:12px}
+ .agame:fullscreen{display:grid;align-content:center;justify-content:center;grid-template-columns:250px minmax(0,min(calc(100vh - 6vh),1fr)) 250px}
+ .agame:fullscreen .aboardwrap{width:min(100%,calc(100vh - 6vh))}
+}
 </style>
 </head>
 <body>
@@ -4118,10 +4134,12 @@ function chessTap(i){const L=AD.L,c=AD.c,sq=aSq(i);
    AD.lock=true;beep(SND.bad);advSay(c.in_stalemate()?'אוי, זה פט! למלך אין מהלכים אבל הוא לא בשח. נסו שוב.':c.in_check()?'שח, אבל המלך יכול לברוח. נסו מהלך אחר!':'זה לא מט. '+(L.hint||'נסו שוב!'),'wow');
    setTimeout(()=>{c.undo();AD.b=chessBoard(c);AD.last=null;AD.lock=false;drawAdvBoard()},1400);return}}
  const p=c.get(sq);AD.sel=p&&p.color==='w'&&AD.sel!==i?i:null;drawAdvBoard()}
+function advKeep(i){const L=AD.L;return i!=null&&isW(AD.b[i])&&aMoves(AD.b,'w',L.safe).some(x=>x[0]===i)?i:null}
 function advPlay(m){const L=AD.L,before=AD.b[m[1]],mid=AD.b[m[0]]==='P'&&m[1]===m[0]-16?AD.b[m[0]-8]:'.';
  AD.b=aApply(AD.b,m);AD.moves++;AD.sel=null;AD.hintMv=null;AD.last=m;
  const kind=before==='*'||mid==='*'?'star':before==='x'?'pop':isB(before)?'hit':null;
  if(kind)beep(kind==='star'?SND.star:SND.pop);else beep(SND.step);
+ if(L.t==='collect')AD.sel=advKeep(m[1]);else{AD.pre=null;AD.psel=null;AD.follow=m[1]}
  drawAdvBoard();advStats();slide(m);if(kind)setTimeout(()=>burst(m[1],kind),160);
  if(L.t==='collect'){if(!collectLeft(AD.b))return advFinish(true);
   if(!aMoves(AD.b,'w',L.safe).length){AD.over=true;beep(SND.lose);advSay('אוי, אין לי יותר לאן ללכת. בואו ננסה שוב!','sad');return advResult(false)}return}
@@ -4132,7 +4150,7 @@ function advAiTurn(){const L=AD.L;let guard=0;
   const m=aiMove(AD.b,L);
   if(m){const cap=isW(AD.b[m[1]]);AD.b=aApply(AD.b,m);AD.last=m;if(cap){AD.lost++;beep(SND.bad);advSay('אוי! חייל צל אכל אחד משלנו.','sad')}else beep(SND.step);drawAdvBoard();advStats();slide(m);if(cap)setTimeout(()=>burst(m[1],'boom'),160)}
   const t2=aTerm(AD.b);if(t2){AD.lock=false;return advFinish(t2>0)}
-  if(aMoves(AD.b,'w').length){AD.lock=false;if(AD.pre){const pm=AD.pre;AD.pre=null;AD.psel=null;const ok=aMoves(AD.b,'w',L.safe).find(m=>m[0]===pm[0]&&m[1]===pm[1]);if(ok)setTimeout(()=>{if(!AD.over&&!AD.lock)advPlay(ok)},160);else drawAdvBoard()}return}
+  if(aMoves(AD.b,'w').length){AD.lock=false;if(AD.pre){const pm=AD.pre;AD.pre=null;AD.psel=null;const ok=aMoves(AD.b,'w',L.safe).find(m=>m[0]===pm[0]&&m[1]===pm[1]);if(ok)setTimeout(()=>{if(!AD.over&&!AD.lock)advPlay(ok)},160);else{AD.sel=advKeep(pm[0]);drawAdvBoard()}}else{AD.sel=advKeep(AD.psel!=null?AD.psel:AD.follow);AD.psel=null;drawAdvBoard()}AD.follow=null;return}
   if(!aMoves(AD.b,'b').length){AD.lock=false;AD.over=true;beep(SND.lose);advSay('אף אחד לא יכול לזוז. תיקו! בואו ננסה שוב.','wow');return advResult(false)}
   advSay('הכלים שלנו תקועים, אז הצל משחק שוב.','wow')}
  AD.lock=false}
@@ -4141,7 +4159,7 @@ function advStarsEarned(){const L=AD.L;let n;
  else if(L.t==='quiz'||L.t==='chess')n=AD.tries<=1?3:AD.tries===2?2:1;
  else n=1+((L.sac?!AD.hint:AD.lost===0)?1:0)+(AD.moves<=AD.par+2?1:0);
  if(AD.hint)n=Math.min(n,2);return n}
-function advFinish(win){AD.over=true;AD.lock=false;const L=AD.L,W=AD.W;
+function advFinish(win){AD.over=true;AD.lock=false;AD.psel=null;AD.pre=null;AD.sel=null;const L=AD.L,W=AD.W;
  if(!win){beep(SND.lose);advSay(L.boss?(L.lose||'חה! הכתר נשאר אצלנו. נסו שוב!'):'הפעם הצל הצליח. בואו ננסה שוב!','sad');return advResult(false)}
  const n=advStarsEarned(),prev=saved.adv.s[L.id]||0;
  if(n>prev)saved.adv.s[L.id]=n;
