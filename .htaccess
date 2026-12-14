@@ -1,0 +1,38 @@
+# =========================================================
+# talchess.org/edu-games (talchess-play)
+# Keeps this app independent from the root site's .htaccess.
+# =========================================================
+
+# Root rewrite rules (pretty URLs, index.php fallback) stop here.
+RewriteEngine On
+
+# Hide the Git checkout and folder listings
+RedirectMatch 404 /\.git
+Options -Indexes
+
+<IfModule mod_headers.c>
+  # The root CSP blocks Supabase (login, sync, live games), so this folder
+  # sets its own policy for exactly what the app uses.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://mkdwwhqlnkqgbluyjtgc.supabase.co wss://mkdwwhqlnkqgbluyjtgc.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net; worker-src 'self'; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+
+  # App shell: always revalidate so a deploy shows up right away
+  <FilesMatch "^(sw\.js|index\.html|manifest\.json|robots\.txt|sitemap\.xml|llms\.txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+
+  # Voice clips can be re-recorded under the same name: cache for a week
+  <FilesMatch "\.mp3$">
+    Header set Cache-Control "max-age=604800, public"
+  </FilesMatch>
+
+  # The voice recording studio is an internal tool: keep it out of search
+  <FilesMatch "^recorder\.html$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/json application/manifest+json image/svg+xml text/plain
+</IfModule>
