@@ -551,7 +551,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
   <div class="acb"><div class="board" id="bAcad"></div></div>
   <div class="panel acpanel">
    <div class="acbar"><a class="btn" href="#academy">→ לאקדמיה</a><button class="btn go" id="acLiveBtn" hidden>▶ צפו בשיעור</button><span class="aclvl">אקדמיה</span></div>
-   <div id="acHost" class="achost" hidden><div class="hfig"><img id="acHostImg" src="fig-knight-w.webp" alt=""></div><div class="hside"><div class="hname"><i></i>פרופסור פרש · בשידור</div><div class="hbub" id="acHostBub" aria-live="polite"></div><div class="hctl"><button class="btn" id="hcPrev" title="הקודם">⏮</button><button class="btn go" id="hcPlay">⏸</button><button class="btn" id="hcNext" title="הבא">⏭</button><button class="btn" id="hcMute" title="קול">🔊</button><button class="btn" id="hcStop">✕ סיום</button></div><p class="small" id="hcNote"></p></div></div>
+   <div id="acHost" class="achost" hidden><div class="hhead"><span class="hlive"><i></i>LIVE</span><b>המלך · שיעור בשידור</b></div><div class="hcam"><video class="hv" data-s="idle" muted playsinline preload="none" poster="king-idle.jpg" loop></video><video class="hv" data-s="talk" muted playsinline preload="none" poster="king-talk.jpg" loop></video><video class="hv" data-s="think" muted playsinline preload="none" poster="king-think.jpg" loop></video><video class="hv" data-s="wow" muted playsinline preload="none" poster="king-wow.jpg"></video><video class="hv" data-s="point" muted playsinline preload="none" poster="king-point.jpg"></video><span class="hvig"></span></div><div class="hsub"><div class="hbub" id="acHostBub" aria-live="polite"></div><div class="hctl"><button class="btn" id="hcPrev" title="הקודם">⏮</button><button class="btn go" id="hcPlay" title="עצירה">⏸</button><button class="btn" id="hcNext" title="הבא">⏭</button><button class="btn" id="hcMute" title="קול">🔊</button><button class="btn" id="hcStop">✕ סיום</button></div><p class="small" id="hcNote"></p></div></div>
    <h1 id="acTitle"></h1><p class="small" id="acSub"></p>
    <div id="acChapters"></div>
    <div id="acText" class="actext" aria-live="polite"></div>
@@ -3565,18 +3565,31 @@ function lsnVoice(){if(LV.tried&&LV.voice)return LV.voice;const vs=(window.speec
  const he=vs.filter(v=>/^(he|iw)/i.test(v.lang));LV.voice=he.find(v=>/natural|online|neural/i.test(v.name))||he.find(v=>/google/i.test(v.name))||he[0]||null;return LV.voice}
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{LV.tried=false;lsnVoice()}}catch(e){}
 function lsnBtn(){const b=$('#acLiveBtn');if(!b||!AC.course)return;const ch=acadChapter();b.hidden=!!(ch.type||AC.live);b.onclick=lsnStart}
-function hostMood(m){const h=$('#acHost');if(!h)return;h.classList.remove('talk','wow','think');if(m)h.classList.add(m)}
-function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#acHostBub').innerHTML=text.html;hostMood(text.mood||'talk');
- const fin=()=>{if(!AC.live||AC.live.tok!==my)return;hostMood(text.mood==='think'?'think':null);L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
+const HV={cur:null,base:'idle'};
+function hostVids(){return [...document.querySelectorAll('#acHost .hv')]}
+function hostClip(name){const vs=hostVids();const v=vs.find(x=>x.dataset.s===name);if(!v)return;
+ if(HV.cur===name&&!v.paused&&v.loop)return;HV.cur=name;
+ if(!v.getAttribute('src'))v.src='king-'+name+'.mp4';
+ try{v.currentTime=v.loop&&v.duration?Math.random()*Math.max(0,v.duration-1):0}catch(e){}
+ v.onended=v.loop?null:()=>{if(HV.cur===name)hostClip(HV.base)};
+ const show=()=>{if(HV.cur!==name)return;v.classList.add('on');vs.forEach(x=>{if(x!==v){x.classList.remove('on');setTimeout(()=>{if(!x.classList.contains('on'))x.pause()},300)}})};
+ const p=v.play();if(p&&p.then)p.then(show,show);else show()}
+function hostMood(m){HV.base=m==='talk'?'talk':m==='think'?'think':'idle';
+ if(m==='wow')return hostClip('wow');if(m==='point')return hostClip('point');hostClip(HV.base)}
+function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#acHostBub').innerHTML=text.html;$('#acHostBub').scrollTop=0;if(text.mood==='wow'||text.mood==='point'){HV.base='talk';hostClip(text.mood)}else hostMood(text.mood||'talk');
+ const fin=()=>{if(!AC.live||AC.live.tok!==my)return;if(text.mood==='think')hostMood('think');else{HV.base='idle';if(HV.cur==='talk')hostClip('idle')}L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
  L.speaking=true;const v=lsnVoice(),say=speakable(text.html);
  if(LV.muted||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
  try{speechSynthesis.cancel()}catch(e){}
  const parts=say.match(/[^.!?:]+[.!?:]*/g)||[say];let k=0;
  const next=()=>{if(!AC.live||AC.live.tok!==my)return;if(k>=parts.length)return fin();const u=new SpeechSynthesisUtterance(parts[k++].trim());u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=next;u.onerror=next;speechSynthesis.speak(u)};
  next()}
+// on phones the stream window sits above the board; on computers beside it, in the panel
+function hostPlace(live){const h=$('#acHost'),v=$('#v-acad');if(!h||!v)return;
+ if(live&&innerWidth<=900)v.insertBefore(h,v.querySelector('.acb'));else{const bar=v.querySelector('.acbar');bar.after(h)}}
 function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();
  AC.live={ch:ch.id,tok:0,paused:false,speaking:false,asked:-1};$('#v-acad').classList.add('live');$('#acHost').hidden=false;$('#acLiveBtn').hidden=true;
- const img=$('#acHostImg');img.onerror=()=>{img.src='fig-king-w.webp'};
+ hostPlace(true);hostVids().forEach(v=>{if(!v.getAttribute('src')){v.preload='auto';v.src='king-'+v.dataset.s+'.mp4'}});HV.cur=null;hostClip('idle');
  const v=lsnVoice();$('#hcNote').textContent=v?'':'אין במכשיר הזה קול בעברית, אז השיעור מוצג עם כתוביות. בדפדפן Edge או בטלפון אנדרואיד יש בדרך כלל קול עברי.';
  $('#hcPlay').onclick=()=>{const L=AC.live;if(!L)return;L.paused=!L.paused;$('#hcPlay').textContent=L.paused?'▶':'⏸';if(L.paused){L.tok++;clearTimeout(L.t);try{speechSynthesis.cancel()}catch(e){}hostMood(null)}else lsnSay()};
  $('#hcNext').onclick=()=>{const L=AC.live;if(!L)return;if(AC.wait){acadSolve(true);return}acadGo(1);lsnSay()};
@@ -3584,15 +3597,15 @@ function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();
  $('#hcMute').onclick=()=>{LV.muted=!LV.muted;$('#hcMute').textContent=LV.muted?'🔇':'🔊';if(LV.muted)try{speechSynthesis.cancel()}catch(e){}lsnSay()};
  $('#hcStop').onclick=lsnStop;
  if(AC.i>=ch.steps.length){AC.i=0;acadShow()}
- if(innerWidth<=900)$('#acHost').scrollIntoView({block:'nearest',behavior:'smooth'});lsnSay()}
+ scrollTo({top:0,behavior:'smooth'});lsnSay()}
 function lsnStop(){const L=AC.live;AC.live=null;if(L){clearTimeout(L.t)}try{speechSynthesis.cancel()}catch(e){}
- const v=$('#v-acad');if(v)v.classList.remove('live');const h=$('#acHost');if(h)h.hidden=true;lsnBtn()}
+ const v=$('#v-acad');if(v)v.classList.remove('live');const h=$('#acHost');if(h)h.hidden=true;hostVids().forEach(x=>x.pause());HV.cur=null;hostPlace(false);lsnBtn()}
 // say whatever the current step is, then move on by itself
 function lsnSay(){const L=AC.live;if(!L||L.paused||!AC.course)return;clearTimeout(L.t);const ch=acadChapter(),st=acadStep(),pos=AC.pos[AC.i],last=ch.steps.length;
  const ask=ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i)?ch.steps[AC.i]:null;
  let html='',mood='talk';
  if(AC.i===0)html=bd(ch.intro||AC.course.intro);
- else if(st){const lbl=pos.san?moveLabel(pos.ply,figSan(pos.san))+(st.g||''):'';html=(st.t?bd(st.t):lbl);if(/!!/.test(st.g||'')||pos.san&&/#/.test(pos.san))mood='wow';
+ else if(st){const lbl=pos.san?moveLabel(pos.ply,figSan(pos.san))+(st.g||''):'';html=(st.t?bd(st.t):lbl);if(/!!/.test(st.g||'')||pos.san&&/#/.test(pos.san))mood='wow';else if((st.a&&st.a.length)||(st.c&&st.c.length))mood='point';
   if(!st.t&&lbl)html=bd(lbl)}
  const after=()=>{if(!AC.live||AC.live.paused)return;
   if(ask){lsnSpeak({html:`<b>עצרו רגע — תורכם!</b> ${bd(ask.ask)} <span class="small">(שחקו על הלוח, או לחצו ⏭ כדי לראות)</span>`,mood:'think'},()=>{});return}
@@ -4792,26 +4805,36 @@ nav .ntop{font-weight:700;font-family:inherit}
 .acstat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:14px 18px;border-radius:18px;background:#f5f3ff;border:2px solid #ddd6fe;margin:12px 0 6px;color:#2e1065}
 .acstat b{display:block;font-size:17px}.acstat span{font-size:14.5px;opacity:.85}
 .acstat.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600}
-/* live lesson host */
-.achost{display:flex;gap:14px;align-items:flex-end;margin:10px 0 12px;padding:12px 14px;border-radius:20px;background:linear-gradient(160deg,#fff7ed,#fde68a33);border:2px solid #fcd34d}
+/* live lesson: the king streams the lesson beside the board */
 .achost[hidden]{display:none}
-.achost .hfig{flex:0 0 auto;width:112px;height:150px;display:flex;align-items:flex-end;justify-content:center;position:relative}
-.achost .hfig::after{content:'';position:absolute;bottom:2px;left:18%;right:18%;height:12px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(3px);z-index:0}
-.achost .hfig img{position:relative;z-index:1;height:100%;width:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));transform-origin:50% 100%;transition:transform .3s}
-.achost.talk .hfig img{animation:hostTalk .9s ease-in-out infinite}
-.achost.wow .hfig img{animation:hostWow .7s ease-out 2}
-.achost.think .hfig img{transform:rotate(-6deg)}
-@keyframes hostTalk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-2deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-3px) rotate(2deg)}}
-@keyframes hostWow{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-22px) scale(1.06)}70%{transform:translateY(0) scale(.97,1.03)}100%{transform:none}}
-.achost .hside{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.achost .hname{font-size:13px;font-weight:700;color:#9a3412;display:flex;align-items:center;gap:7px}
-.achost .hname i{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 0 rgba(239,68,68,.6);animation:livePulse 1.6s infinite}
-.achost .hbub{position:relative;background:#fff;border-radius:16px;padding:11px 14px;font-size:16.5px;line-height:1.55;box-shadow:0 2px 10px rgba(0,0,0,.08);min-height:52px;max-height:220px;overflow:auto}
-.achost .hbub::before{content:'';position:absolute;bottom:14px;right:-8px;border:8px solid transparent;border-left-color:#fff;border-right:0}
-.achost .hctl{display:flex;gap:6px;flex-wrap:wrap}.achost .hctl .btn{padding:6px 11px;min-height:36px}
-#v-acad.live #acText{opacity:.85}
-@media(max-width:900px){#v-acad.live .achost{position:sticky;bottom:72px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.18);align-items:flex-start}#v-acad.live #hcNote{font-size:12px;margin:0}.achost .hfig{width:78px;height:104px}.achost .hbub{font-size:15px;max-height:150px}}
-@keyframes livePulse{70%{box-shadow:0 0 0 8px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.achost{margin:6px 0 10px;border-radius:24px;padding:12px;background:linear-gradient(165deg,#2a1747,#14092a);color:#fff;box-shadow:0 14px 34px rgba(20,9,42,.35)}
+.achost .hhead{display:flex;align-items:center;gap:10px;margin:0 4px 10px;font-size:15px}
+.achost .hhead b{font-weight:700;opacity:.95}
+.achost .hlive{display:inline-flex;align-items:center;gap:6px;background:#e11d48;color:#fff;font-weight:800;font-size:12.5px;letter-spacing:1px;padding:3px 9px 3px 10px;border-radius:7px}
+.achost .hlive i{width:8px;height:8px;border-radius:50%;background:#fff;animation:liveBlink 1.2s infinite}
+@keyframes liveBlink{50%{opacity:.25}}
+.achost .hcam{position:relative;margin:0 auto;height:min(calc(100svh - 425px),520px);min-height:300px;aspect-ratio:5/6;border-radius:18px;overflow:hidden;background:#ccc url(king-idle.jpg) center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.35)}
+.achost .hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s ease}
+.achost .hv.on{opacity:1}
+.achost .hvig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(20,9,42,.38) 100%)}
+.achost .hsub{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.achost .hbub{background:rgba(255,255,255,.96);color:#1f1235;border-radius:16px;padding:12px 15px;font-size:18px;line-height:1.55;min-height:62px;max-height:190px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.achost .hbub .small{color:#6b5b85}
+.achost .hctl{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.achost .hctl .btn{min-height:40px;padding:6px 13px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.22)}
+.achost .hctl .btn.go{background:#e11d48;border-color:#e11d48}
+.achost #hcNote{color:#d8ccef;margin:0;text-align:center;font-size:12.5px}
+#v-acad.live{--panel:clamp(380px,38vw,580px)}
+#v-acad.live #acTitle,#v-acad.live #acSub,#v-acad.live #acText,#v-acad.live #acNav,#v-acad.live #acMoves{display:none}
+#v-acad.live #acChapters{opacity:.9}
+@media(max-width:900px){
+ #v-acad.live .achost{order:-1;margin:0 0 10px;padding:10px;display:grid;grid-template-columns:44% 1fr;grid-template-rows:auto 1fr;gap:8px 10px;border-radius:20px}
+ #v-acad.live .achost .hhead{grid-column:1/-1;margin:0 2px;font-size:13.5px}
+ #v-acad.live .achost .hcam{height:auto;width:100%;border-radius:14px}
+ #v-acad.live .achost .hsub{margin:0;min-width:0}
+ #v-acad.live .achost .hbub{font-size:15px;max-height:none;flex:1;min-height:0;padding:9px 11px}
+ #v-acad.live #hcNote{display:none}#v-acad.live .achost .hctl{justify-content:flex-start;gap:5px}#v-acad.live .achost .hctl .btn{min-height:34px;padding:4px 9px;font-size:13px}
+}
 .onclk{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:800;background:#f1f5f9;border-radius:10px;padding:2px 10px;min-width:64px;text-align:center}
 .onclk.run{background:#1e293b;color:#fff}
 .onclk.low{background:#dc2626;color:#fff}
