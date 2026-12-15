@@ -543,11 +543,14 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
  <section class="view one wide" id="v-course" aria-label="הקורס">
   <div class="panel" id="courseBox"></div>
  </section>
+ <section class="view one wide" id="v-academy" aria-label="האקדמיה">
+  <div class="panel" id="academyBox"></div>
+ </section>
 
  <section class="view acadv" id="v-acad" aria-label="אקדמיה">
   <div class="acb"><div class="board" id="bAcad"></div></div>
   <div class="panel acpanel">
-   <div class="acbar"><a class="btn" href="#course">→ לקורס</a><span class="aclvl">אקדמיה</span></div>
+   <div class="acbar"><a class="btn" href="#academy">→ לאקדמיה</a><span class="aclvl">אקדמיה</span></div>
    <h1 id="acTitle"></h1><p class="small" id="acSub"></p>
    <div id="acChapters"></div>
    <div id="acText" class="actext" aria-live="polite"></div>
@@ -3260,13 +3263,14 @@ const ADVL=[
  {badge:true,say:'אתם אוספי מטים אמיתיים! קיבלתם את תג תבניות המט.'}]},
 ];
 
-const ACAT=[{"id":"italian","kind":"opening","title":"הפתיחה האיטלקית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗c4","level":"1400–1800","c1":"#c2410c","c2":"#7c2d12","intro":"אחת הפתיחות העתיקות והאהובות בשחמט: משחקים בה מתחילים ואלופי עולם. בקורס נלמד את הרעיונות, את התוכניות לשני הצדדים, ובעיקר את המלכודות שכל שחקן צריך להכיר — משני צדי הלוח.","chs":["הרעיונות הגדולים","ג׳וקו פיאנו השקט: תוכניות","5.d4: מרכז גדול","שני הפרשים: 4.♘g5","מלכודת: \"הכבד המטוגן\"","מלכודת: המט של לגאל","מלכודת לשחור: ...♘d4","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"french","kind":"opening","flip":true,"title":"ההגנה הצרפתית","sub":"1.e4 e6 2.d4 d5","level":"1400–1800","c1":"#1d4ed8","c2":"#1e3a8a","intro":"פתיחה של לוחמים סבלניים: השחור מוותר על מרחב, בונה עמדה עמידה ומחכה לרגע הנכון לתקוף את המרכז הלבן. בקורס נלמד את מבנה החיילים, את התוכניות לשני הצדדים ואת המלכודות המפורסמות — כולל \"הקורבן היווני\".","chs":["הרעיונות הגדולים","שיטת ההתקדמות: 3.e5","שיטת וינאוור: 3...♗b4","השיטה הקלאסית: 3...♘f6","מלכודת: המלכה הנעלמת","מלכודת: הקורבן היווני","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"ruy","kind":"opening","title":"הפתיחה הספרדית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗b5","level":"1400–1800","c1":"#b91c1c","c2":"#7f1d1d","intro":"\"רוי לופז\" — הפתיחה של אלופי העולם כבר 150 שנה. הלבן לא מאיים מיד, אלא בונה לחץ איטי ועמוק. בקורס נלמד למה ♗b5 חזק, את התוכניות של הקו הסגור, את ההגנה הברלינאית ואת המלכודות שכדאי להכיר.","chs":["הרעיונות הגדולים","שיטת ההחלפה: 4.♗xc6","הספרדית הסגורה: תוכניות","ההגנה הברלינאית","מלכודת: תיבת נח","מלכודת לבן: מורטימר","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"caro","kind":"opening","flip":true,"title":"הגנת קארו קאן","sub":"1.e4 c6 2.d4 d5","level":"1400–1800","c1":"#0f766e","c2":"#134e4a","intro":"ההגנה המוצקה ביותר מול 1.e4. השחור בונה מרכז חזק, מוציא את הרץ \"הבעייתי\" לפני שהוא נכלא, ומחכה שהלבן ייקח סיכונים. האהובה על קרפוב, ואחת הפתיחות האהובות על קרלסן.","chs":["הרעיונות הגדולים","השיטה הקלאסית: 4...♗f5","שיטת ההתקדמות: 3.e5","מלכודת: מט חנוק במהלך 6","מלכודת: המלכה של רטי","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"qg","kind":"opening","title":"גמביט המלכה","sub":"1.d4 d5 2.c4","level":"1400–1800","c1":"#7c3aed","c2":"#4c1d95","intro":"הפתיחה הקלאסית של אגף המלכה. הלבן \"מציע\" חייל כדי למשוך את החייל השחור מהמרכז. אבל זה לא גמביט אמיתי: השחור כמעט אף פעם לא יכול לשמור על החייל. בקורס: הרעיונות, שלוש שיטות, ושלוש מלכודות מפורסמות.","chs":["הרעיונות הגדולים","הגמביט המקובל: אל תשמרו על החייל!","הגמביט הנדחה: המבצר של השחור","שיטת ההחלפה: \"התקפת המיעוט\"","מלכודת הפיל","מלכודת לסקר: הכתרה לפרש!","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"opera","kind":"game","title":"משחק האופרה: מורפי, 1858","sub":"Morphy – Duke Karl & Count Isouard, Paris 1858","level":"1400–1800","c1":"#6d28d9","c2":"#1e1b4b","intro":"פריז, 1858. בזמן הצגה בבית האופרה, האמריקאי פול מורפי — אולי השחקן המוכשר ביותר של המאה ה-19 — שיחק נגד שני אצילים שהתייעצו ביניהם: הדוכס קרל מברונסוויק והרוזן איזואר. המשחק נמשך 17 מהלכים בלבד, והוא עד היום השיעור הטוב ביותר על פיתוח מהיר.","chs":["הפתיחה: מי מפתח מהר יותר?","ההתקפה: הקרבה אחרי הקרבה","הסיום: הקרבת המלכה","שחקו כמו מורפי"]},{"id":"immortal","kind":"game","title":"\"המשחק האלמותי\": אנדרסן, 1851","sub":"Anderssen – Kieseritzky, London 1851","level":"1400–1800","c1":"#b91c1c","c2":"#450a0a","intro":"לונדון, 1851. אדולף אנדרסן מגרמניה, שזכה באותה שנה בטורניר הבינלאומי הראשון בהיסטוריה, שיחק משחק ידידות נגד ליונל קיזריצקי. בסוף המשחק אנדרסן ויתר על שני צריחים, רץ ומלכה — ונתן מט עם שלושת הכלים הקלים שנשארו לו. המנוע של היום מוצא בו טעויות משני הצדדים, אבל זה עדיין אחד המשחקים היפים ביותר שנשמרו.","chs":["גמביט המלך: הכל או כלום","ההקרבות","שחקו כמו אנדרסן"]},{"id":"evergreen","kind":"game","title":"\"המשחק הירוק-עד\": אנדרסן, 1852","sub":"Anderssen – Dufresne, Berlin 1852","level":"1400–1800","c1":"#15803d","c2":"#052e16","intro":"ברלין, 1852. שנה אחרי \"המשחק האלמותי\", אנדרסן שיחק משחק ידידות נגד ז'אן דופרן. השחקן וההיסטוריון וילהלם שטייניץ קרא לו \"ירוק-עד בזר הדפנה של אנדרסן\" — והשם נשאר. בסוף: הקרבת צריח, הקרבת מלכה, ומט עם הרצים.","chs":["גמביט אוונס: חייל תמורת זמן","הקומבינציה הירוקה-עד","שחקו כמו אנדרסן"]},{"id":"century","kind":"game","flip":true,"title":"\"משחק המאה\": פישר בן ה-13","sub":"D. Byrne – R. Fischer, New York 1956","level":"1400–1800","c1":"#0369a1","c2":"#0c1e3a","intro":"ניו יורק, 1956. בובי פישר, בן 13 בלבד, משחק בשחור נגד דונלד ביירן — אחד השחקנים החזקים בארצות הברית. פישר מקריב את המלכה שלו, ומקבל בתמורה כמות עצומה של חומר. עיתונאי השחמט כינו את המשחק \"משחק המאה\". פישר הפך מאוחר יותר לאלוף העולם.","chs":["הפתיחה והטעות של הלבן","הקרבת המלכה ו\"טחנת הרוח\"","הסיום: מט עם כלים קלים","שחקו כמו פישר"]},{"id":"wc11","kind":"game","title":"אליפות העולם 2024: המשחק ה-11","sub":"Gukesh D – Ding Liren, Singapore 2024","level":"1400–1800","c1":"#ea580c","c2":"#431407","intro":"סינגפור, דצמבר 2024. בקרב על אליפות העולם, המתמודד הצעיר גוקש (18) מהודו פוגש את אלוף העולם דינג לירן מסין. אחרי שבעה משחקי תיקו ברצף התוצאה 5–5. במשחק הזה גוקש מקריב חייל כדי לפתוח קווים, מעביר פרש בדרך ארוכה למשבצת מושלמת, ומחכה לטעות. היא מגיעה במהלך 28.","chs":["פתיחה נועזת: חייל בתמורה לקווים","מסע הפרש והטעות","שחקו כמו גוקש"]},{"id":"wc14","kind":"game","flip":true,"title":"אליפות העולם 2024: המשחק המכריע","sub":"Ding Liren – Gukesh D, Singapore 2024","level":"1400–1800","c1":"#0f766e","c2":"#042f2e","intro":"המשחק ה-14 והאחרון. התוצאה 6.5–6.5. דינג מחזיק בלבן, ונראה שהמשחק הולך לתיקו ולשוברי שוויון. אבל גוקש לא מוותר: הוא ממשיך ללחוץ בסיום שבו יש לו חייל אחד יותר, ובמהלך 55 דינג טועה. גוקש הפך לאלוף העולם הצעיר ביותר אי פעם — בגיל 18. בקורס הזה אתם משחקים עם השחור, כמו גוקש.","chs":["הפתיחה והמשחק האמצעי","הסיום: הלחץ ממשיך","מהלך 55: הטעות שהכריעה אליפות"]},{"id":"apuz","kind":"puzzles","title":"חידות למתקדמים","sub":"קומבינציות ומטים של כמה מהלכים — לחשוב עד הסוף","level":"1600–2000","c1":"#be123c","c2":"#4c0519","intro":"בכל חידה כאן צריך לחשב כמה מהלכים קדימה: אין \"מכה אחת\" שפותרת. המנוע בדק שבכל שלב יש רק מהלך אחד שמנצח הכי מהר, והמחשב משחק את ההגנה העקשנית ביותר. חשבו את כל הקו לפני שאתם זזים!","chs":["סט 1: מט בשני מהלכים","סט 2: קומבינציות שזוכות בחומר","סט 3: מט בשלושה מהלכים","סט 4: לאלופים — מט בשלושה"]}];
+const ACAT=[{"id":"italian","kind":"opening","title":"הפתיחה האיטלקית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗c4","level":"1400–1800","c1":"#c2410c","c2":"#7c2d12","intro":"אחת הפתיחות העתיקות והאהובות בשחמט: משחקים בה מתחילים ואלופי עולם. בקורס נלמד את הרעיונות, את התוכניות לשני הצדדים, ובעיקר את המלכודות שכל שחקן צריך להכיר — משני צדי הלוח.","chs":["הרעיונות הגדולים","ג׳וקו פיאנו השקט: תוכניות","5.d4: מרכז גדול","שני הפרשים: 4.♘g5","מלכודת: \"הכבד המטוגן\"","מלכודת: המט של לגאל","מלכודת לשחור: ...♘d4","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"french","kind":"opening","flip":true,"title":"ההגנה הצרפתית","sub":"1.e4 e6 2.d4 d5","level":"1400–1800","c1":"#1d4ed8","c2":"#1e3a8a","intro":"פתיחה של לוחמים סבלניים: השחור מוותר על מרחב, בונה עמדה עמידה ומחכה לרגע הנכון לתקוף את המרכז הלבן. בקורס נלמד את מבנה החיילים, את התוכניות לשני הצדדים ואת המלכודות המפורסמות — כולל \"הקורבן היווני\".","chs":["הרעיונות הגדולים","שיטת ההתקדמות: 3.e5","שיטת וינאוור: 3...♗b4","השיטה הקלאסית: 3...♘f6","מלכודת: המלכה הנעלמת","מלכודת: הקורבן היווני","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"ruy","kind":"opening","title":"הפתיחה הספרדית","sub":"1.e4 e5 2.♘f3 ♘c6 3.♗b5","level":"1400–1800","c1":"#b91c1c","c2":"#7f1d1d","intro":"\"רוי לופז\" — הפתיחה של אלופי העולם כבר 150 שנה. הלבן לא מאיים מיד, אלא בונה לחץ איטי ועמוק. בקורס נלמד למה ♗b5 חזק, את התוכניות של הקו הסגור, את ההגנה הברלינאית ואת המלכודות שכדאי להכיר.","chs":["הרעיונות הגדולים","שיטת ההחלפה: 4.♗xc6","הספרדית הסגורה: תוכניות","ההגנה הברלינאית","מלכודת: תיבת נח","מלכודת לבן: מורטימר","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"caro","kind":"opening","flip":true,"title":"הגנת קארו קאן","sub":"1.e4 c6 2.d4 d5","level":"1400–1800","c1":"#0f766e","c2":"#134e4a","intro":"ההגנה המוצקה ביותר מול 1.e4. השחור בונה מרכז חזק, מוציא את הרץ \"הבעייתי\" לפני שהוא נכלא, ומחכה שהלבן ייקח סיכונים. האהובה על קרפוב, ואחת הפתיחות האהובות על קרלסן.","chs":["הרעיונות הגדולים","השיטה הקלאסית: 4...♗f5","שיטת ההתקדמות: 3.e5","מלכודת: מט חנוק במהלך 6","מלכודת: המלכה של רטי","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"qg","kind":"opening","title":"גמביט המלכה","sub":"1.d4 d5 2.c4","level":"1400–1800","c1":"#7c3aed","c2":"#4c1d95","intro":"הפתיחה הקלאסית של אגף המלכה. הלבן \"מציע\" חייל כדי למשוך את החייל השחור מהמרכז. אבל זה לא גמביט אמיתי: השחור כמעט אף פעם לא יכול לשמור על החייל. בקורס: הרעיונות, שלוש שיטות, ושלוש מלכודות מפורסמות.","chs":["הרעיונות הגדולים","הגמביט המקובל: אל תשמרו על החייל!","הגמביט הנדחה: המבצר של השחור","שיטת ההחלפה: \"התקפת המיעוט\"","מלכודת הפיל","מלכודת לסקר: הכתרה לפרש!","אמן את השורות","מבחן: מצאו את המהלך"]},{"id":"opera","kind":"game","title":"משחק האופרה: מורפי, 1858","sub":"Morphy – Duke Karl & Count Isouard, Paris 1858","level":"1400–1800","c1":"#6d28d9","c2":"#1e1b4b","intro":"פריז, 1858. בזמן הצגה בבית האופרה, האמריקאי פול מורפי — אולי השחקן המוכשר ביותר של המאה ה-19 — שיחק נגד שני אצילים שהתייעצו ביניהם: הדוכס קרל מברונסוויק והרוזן איזואר. המשחק נמשך 17 מהלכים בלבד, והוא עד היום השיעור הטוב ביותר על פיתוח מהיר.","chs":["הפתיחה: מי מפתח מהר יותר?","ההתקפה: הקרבה אחרי הקרבה","הסיום: הקרבת המלכה","שחקו כמו מורפי"]},{"id":"immortal","kind":"game","title":"\"המשחק האלמותי\": אנדרסן, 1851","sub":"Anderssen – Kieseritzky, London 1851","level":"1400–1800","c1":"#b91c1c","c2":"#450a0a","intro":"לונדון, 1851. אדולף אנדרסן מגרמניה, שזכה באותה שנה בטורניר הבינלאומי הראשון בהיסטוריה, שיחק משחק ידידות נגד ליונל קיזריצקי. בסוף המשחק אנדרסן ויתר על שני צריחים, רץ ומלכה — ונתן מט עם שלושת הכלים הקלים שנשארו לו. המנוע של היום מוצא בו טעויות משני הצדדים, אבל זה עדיין אחד המשחקים היפים ביותר שנשמרו.","chs":["גמביט המלך: הכל או כלום","ההקרבות","שחקו כמו אנדרסן"]},{"id":"evergreen","kind":"game","title":"\"המשחק הירוק-עד\": אנדרסן, 1852","sub":"Anderssen – Dufresne, Berlin 1852","level":"1400–1800","c1":"#15803d","c2":"#052e16","intro":"ברלין, 1852. שנה אחרי \"המשחק האלמותי\", אנדרסן שיחק משחק ידידות נגד ז'אן דופרן. השחקן וההיסטוריון וילהלם שטייניץ קרא לו \"ירוק-עד בזר הדפנה של אנדרסן\" — והשם נשאר. בסוף: הקרבת צריח, הקרבת מלכה, ומט עם הרצים.","chs":["גמביט אוונס: חייל תמורת זמן","הקומבינציה הירוקה-עד","שחקו כמו אנדרסן"]},{"id":"century","kind":"game","flip":true,"title":"\"משחק המאה\": פישר בן ה-13","sub":"D. Byrne – R. Fischer, New York 1956","level":"1400–1800","c1":"#0369a1","c2":"#0c1e3a","intro":"ניו יורק, 1956. בובי פישר, בן 13 בלבד, משחק בשחור נגד דונלד ביירן — אחד השחקנים החזקים בארצות הברית. פישר מקריב את המלכה שלו, ומקבל בתמורה כמות עצומה של חומר. עיתונאי השחמט כינו את המשחק \"משחק המאה\". פישר הפך מאוחר יותר לאלוף העולם.","chs":["הפתיחה והטעות של הלבן","הקרבת המלכה ו\"טחנת הרוח\"","הסיום: מט עם כלים קלים","שחקו כמו פישר"]},{"id":"wc11","kind":"game","title":"אליפות העולם 2024: המשחק ה-11","sub":"Gukesh D – Ding Liren, Singapore 2024","level":"1400–1800","c1":"#ea580c","c2":"#431407","intro":"סינגפור, דצמבר 2024. בקרב על אליפות העולם, המתמודד הצעיר גוקש (18) מהודו פוגש את אלוף העולם דינג לירן מסין. אחרי שבעה משחקי תיקו ברצף התוצאה 5–5. במשחק הזה גוקש מקריב חייל כדי לפתוח קווים, מעביר פרש בדרך ארוכה למשבצת מושלמת, ומחכה לטעות. היא מגיעה במהלך 28.","chs":["פתיחה נועזת: חייל בתמורה לקווים","מסע הפרש והטעות","שחקו כמו גוקש"]},{"id":"wc14","kind":"game","flip":true,"title":"אליפות העולם 2024: המשחק המכריע","sub":"Ding Liren – Gukesh D, Singapore 2024","level":"1400–1800","c1":"#0f766e","c2":"#042f2e","intro":"המשחק ה-14 והאחרון. התוצאה 6.5–6.5. דינג מחזיק בלבן, ונראה שהמשחק הולך לתיקו ולשוברי שוויון. אבל גוקש לא מוותר: הוא ממשיך ללחוץ בסיום שבו יש לו חייל אחד יותר, ובמהלך 55 דינג טועה. גוקש הפך לאלוף העולם הצעיר ביותר אי פעם — בגיל 18. בקורס הזה אתם משחקים עם השחור, כמו גוקש.","chs":["הפתיחה והמשחק האמצעי","הסיום: הלחץ ממשיך","מהלך 55: הטעות שהכריעה אליפות"]},{"id":"kasp99","kind":"game","title":"\"האלמותי של קספרוב\": ציד מלך על כל הלוח","sub":"G. Kasparov – V. Topalov, Wijk aan Zee 1999","level":"1500–2000","c1":"#7c3aed","c2":"#2e1065","intro":"ויק אן זה, הולנד, 1999. גארי קספרוב, אלוף העולם, משחק בלבן נגד וסלין טופלוב הבולגרי. במהלך 24 קספרוב נותן צריח, ואחריו עוד כלים — והמלך השחור נגרר מ-b8 עד d1, הצד השני של הלוח. רבים מחשיבים את המשחק הזה ליפה ביותר שקספרוב שיחק אי-פעם. נלמד כאן שלושה דברים: איך בונים התקפה על מלך שהצריח לצד המלכה, איך מחשבים קומבינציה ארוכה, ומה עושה מהלך שקט באמצע התקפה.","chs":["הפתיחה: שני מלכים בצד המלכה","24.♖xd4!! — הצריח הולך, הציד מתחיל","המלך עד d1, והמהלך השקט ♖d7!!","שחקו כמו קספרוב"]},{"id":"kasp85","kind":"game","flip":true,"title":"\"התמנון\" של קספרוב: פרש אחד משתק את כל הלוח","sub":"A. Karpov – G. Kasparov, World Championship, Moscow 1985 (16)","level":"1500–2000","c1":"#b91c1c","c2":"#450a0a","intro":"מוסקבה, 1985. הקרב על אליפות העולם בין אנטולי קרפוב, האלוף, לבין גארי קספרוב בן ה-22. במשחק ה-16 קספרוב, בשחור, מקריב חייל כבר בפתיחה — הכנה ביתית מתוחכמת. התמורה: פרש שמתיישב ב-d3, בלב השטח הלבן, ומשתק את הכלים של קרפוב כמו תמנון. קספרוב ניצח במשחק הזה, ובסוף המשחק ה-24 הפך לאלוף העולם הצעיר ביותר עד אז. נלמד: מהי \"משבצת חזקה\" (outpost), איך פרש אחד יכול לשווה יותר מצריח, ולמה כלים בשולי הלוח הם כלים עצובים.","chs":["הקרבת החייל והפרש ב-d3","התמנון לוחץ: הפרשים הלבנים בשוליים","הסיום: הקומבינציה של התמנון","שחקו כמו קספרוב (בשחור)"]},{"id":"carl04","kind":"game","title":"קרלסן בן ה-13: התקפה עם הקרבות","sub":"M. Carlsen – S. Ernst, Wijk aan Zee 2004","level":"1400–1800","c1":"#0e7490","c2":"#083344","intro":"ויק אן זה, 2004. מגנוס קרלסן הוא נער נורווגי בן 13, שמשחק בטורניר המשני. מולו רב-אמן הולנדי מנוסה, סיפקה ארנסט. קרלסן מקריב פרש, אחר כך רץ, אחר כך צריח — ומסיים במט. המשחק הזה הפך את קרלסן לשם מוכר בעולם השחמט, ושנה אחר כך הוא כבר היה רב-אמן. נלמד: איך משתמשים בחייל h כדי ללחוץ על מלך שהצריח, ואיך שוברים את החומה של החיילים סביב המלך.","chs":["הפתיחה: חייל h שמתקדם","שלוש הקרבות ברצף","הסיום: מט עם מלכה וצריח","שחקו כמו קרלסן"]},{"id":"carl16","kind":"game","title":"קרלסן שומר על התואר: הקרבת המלכה של 50.♕h6+","sub":"M. Carlsen – S. Karjakin, World Championship tiebreak, New York 2016","level":"1500–2000","c1":"#1d4ed8","c2":"#172554","intro":"ניו יורק, 30 בנובמבר 2016 — יום ההולדת ה-26 של מגנוס קרלסן. אחרי 12 משחקים רגילים התוצאה שוויון מול סרגיי קריאקין, וההכרעה עוברת לשובר שוויון במשחקים מהירים (25 דקות לשחקן). במשחק הרביעי קרלסן צריך רק תיקו — אבל הוא משחק לניצחון, ומסיים את האליפות במהלך אחד מהיפים בהיסטוריה. נלמד: איך שחקן בונה יתרון קטן בלי סיכונים, ואיך טעות אחת ליד המלך הופכת עמדה מאוזנת למט.","chs":["הפתיחה: מערך \"מרוצי\" ולחץ שקט","קרלסן מוביל, קריאקין תוקף","50.♕h6+!! — הקרבת המלכה שהכריעה אליפות","שחקו כמו קרלסן"]},{"id":"endg","kind":"endgame","title":"סיומים חיוניים: מה כל שחקן חייב לדעת","sub":"מטים בסיסיים, אופוזיציה, לוסנה, פילידור ועוד","level":"1200–1800","c1":"#15803d","c2":"#052e16","intro":"\"כדי לשחק טוב בפתיחה, צריך ללמוד סיומים\" — כך אמר אלוף העולם קפבלנקה. בסיום יש מעט כלים, ולכן כל מהלך חשוב, וכל טעות מכריעה. בקורס הזה נלמד את העמדות שמופיעות שוב ושוב במשחקים אמיתיים: איך נותנים מט עם מלכה ועם צריח, איך מלך עוזר לחייל להגיע להכתרה, ואיך מנצחים — או מצילים — סיום צריחים. בכל פרק יש הסבר, שאלות, ובחלק מהפרקים גם משחק נגד המחשב.","chs":["מט עם מלכה: הקופסה מתכווצת","תרגול: תנו מט עם מלכה","מט עם צריח: אופוזיציה ומהלך המתנה","תרגול: תנו מט עם צריח","מלך וחייל: האופוזיציה","כלל הריבוע","מלכה נגד חייל בשורה השביעית","עמדת לוסנה: בונים גשר","עמדת פילידור: ההגנה בשורה השלישית","פריצת חיילים","תרגול: מלך וחייל — הובילו להכתרה","מבחן: מצאו את המהלך"]},{"id":"apuz","kind":"puzzles","title":"חידות למתקדמים","sub":"קומבינציות ומטים של כמה מהלכים — לחשוב עד הסוף","level":"1600–2000","c1":"#be123c","c2":"#4c0519","intro":"בכל חידה כאן צריך לחשב כמה מהלכים קדימה: אין \"מכה אחת\" שפותרת. המנוע בדק שבכל שלב יש רק מהלך אחד שמנצח הכי מהר, והמחשב משחק את ההגנה העקשנית ביותר. חשבו את כל הקו לפני שאתם זזים!","chs":["סט 1: מט בשני מהלכים","סט 2: קומבינציות שזוכות בחומר","סט 3: מט בשלושה מהלכים","סט 4: לאלופים — מט בשלושה"]}];
 /* ---------- Academy: opening courses and annotated games (regular pieces) ---------- */
 // ACAD courses come from the data files. Chapter types: 'learn' (step through with arrows, ask-the-move stops) and 'train' (play the lines from memory).
 const FIG={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘'};
 const BIDI=/(?:\d+\.(?:\.\.)?|\.\.\.)?(?:O-O(?:-O)?|[♔♕♖♗♘]?[a-h]?[1-8]?x?[a-h][1-8](?:=[♕♖♗♘])?)[+#]?[!?]*/g;
 const bd=s=>(s||'').replace(BIDI,m=>`<bdi dir="ltr">${m}</bdi>`);
 const figSan=s=>s.replace(/^[KQRBN]/,x=>FIG[x]).replace(/=([QRBN])/,(m,x)=>'='+FIG[x]);
+const KINDN={all:'אקדמיה',game:'ניתוח משחק',puzzles:'חידות',endgame:'סיומים',opening:'קורס פתיחה'};const kindName=co=>KINDN[co.kind]||'קורס פתיחה';
 const AC={course:null,ch:0,i:0,c:null,plies:[],wait:false,tr:null,solved:new Set()};
 if(!saved.acad)saved.acad={};
 // ----- premium access: course content lives in Supabase and is readable only by active subscribers (RLS) -----
@@ -3289,16 +3293,16 @@ async function acadLoad(){
   }catch(e){console.warn('academy load',e);PREM.state='error'}
  })();
  try{await PREM.loading}finally{PREM.loading=null}
- const v=location.hash.slice(1);if(v==='course')renderCourse();else if(v==='acad')renderAcad();
+ const v=location.hash.slice(1);if(v==='course')renderCourse();else if(v==='academy')renderAcademy();else if(v==='acad')renderAcad();
 }
 function acadProg(cid){return saved.acad[cid]||(saved.acad[cid]={done:[],train:{}})}
 // builds the position list for a learn chapter: each step may add one move (or an ask answer)
 function acadBuild(ch){
- const c=new Chess(ch.fen||undefined);const pre=x=>{for(const m of x.split(' ').filter(Boolean))c.move(m,{sloppy:true})};if(ch.pre)pre(ch.pre);
- const pos=[{fen:c.fen(),last:null,ply:c.history().length}];
- for(const st of ch.steps){if(st.pre){c.reset();pre(st.pre)}const m=st.m?c.move(st.m,{sloppy:true}):null;
+ const c=new Chess(ch.fen||undefined);let base=c.turn()==='b'?1:0;const pre=x=>{for(const m of x.split(' ').filter(Boolean))c.move(m,{sloppy:true})};if(ch.pre)pre(ch.pre);
+ const pos=[{fen:c.fen(),last:null,ply:c.history().length+base}];
+ for(const st of ch.steps){if(st.pre){c.reset();base=0;pre(st.pre)}if(st.fen){c.load(st.fen);base=c.turn()==='b'?1:0}const m=st.m?c.move(st.m,{sloppy:true}):null;
   if(st.m&&!m)console.warn('academy: illegal move',st.m,ch.id);
-  pos.push({fen:c.fen(),last:m,ply:c.history().length,san:m?m.san:null,turn:c.turn()})}
+  pos.push({fen:c.fen(),last:m,ply:c.history().length+base,san:m?m.san:null,turn:c.turn(),nf:!!st.fen})}
  return pos}
 async function acadOpen(cid,chIdx=0){
  if(!acadAccess(cid)&&me&&PREM.state!=='active')await acadLoad();
@@ -3310,15 +3314,16 @@ function acadChapter(){return AC.course.chapters[AC.ch]}
 function renderAcad(){
  const box=$('#acadBox');const vw=$('#v-acad');if(vw)vw.classList.toggle('locked',!AC.course&&!!AC.lock);if(!AC.course){if(AC.lock)return renderAcadLock(AC.lock);renderAcadIndex();return}
  const co=AC.course,ch=acadChapter(),pr=acadProg(co.id);
- $('#acTitle').innerHTML=`<small>${co.kind==='game'?'ניתוח משחק':co.kind==='puzzles'?'חידות':'קורס פתיחה'} · ${co.level||''}</small>${co.title}`;
+ $('#acTitle').innerHTML=`<small>${kindName(co)} · ${co.level||''}</small>${co.title}`;
  $('#acSub').textContent=co.sub||'';
  $('#acChapters').innerHTML=`<details class="acdet"><summary><span>פרק ${AC.ch+1} מתוך ${co.chapters.length}</span><b>${bd(ch.t)}</b><i>כל הפרקים ▾</i></summary><div class="acchs">${co.chapters.map((c,i)=>`<button class="acch ${i===AC.ch?'on':''} ${pr.done.includes(c.id)?'done':''}" data-i="${i}"><b>${pr.done.includes(c.id)?'✓':i+1}</b><span>${bd(c.t)}</span></button>`).join('')}</div></details>`;
  $$('#acChapters [data-i]').forEach(b=>b.onclick=()=>{AC.ch=+b.dataset.i;AC.i=0;AC.tr=null;renderAcad();$('#acText').scrollIntoView({block:'nearest',behavior:'smooth'})});
  if(ch.type==='train')return renderTrain();
  if(ch.type==='puz')return renderPz();
+ if(ch.type==='play')return renderEgPlay();
  AC.pos=acadBuild(ch);acadShow();
 }
-function renderAcadIndex(){
+function renderAcadIndex(){if(location.hash==='#acad'){location.replace('#academy');return}
  $('#acTitle').innerHTML='<small>אקדמיה · 1400–1800</small>בחרו קורס';$('#acSub').textContent='';$('#acChapters').innerHTML='';
  $('#acText').innerHTML=ACAT.map(co=>`<button class="acpick" data-c="${co.id}"><b>${bd(co.title)}</b><span>${co.sub||''}</span></button>`).join('');
  $$('#acText [data-c]').forEach(b=>b.onclick=()=>acadOpen(b.dataset.c));$('#acNav').hidden=true;$('#acMoves').innerHTML='';
@@ -3351,16 +3356,16 @@ function acadShow(anim){
 }
 function moveLabel(ply,san){const n=Math.ceil(ply/2);return ply%2?`${n}. ${san}`:`${n}... ${san}`}
 function renderAcMoves(){
- const ch=acadChapter();if(ch.type==='train')return;let h='';
+ const ch=acadChapter();if(ch.type==='train'||ch.type==='play'||ch.type==='puz')return;let h='';
  let first=true;AC.pos.forEach((p,i)=>{if(!i||!p.san)return;if(i>AC.i&&!$('#acMoves').dataset.all)return;const st=ch.steps[i-1];
   const n=Math.ceil(p.ply/2);h+=`${p.ply%2?`<span class="n">${n}.</span>`:first?`<span class="n">${n}...</span>`:''}`;first=false;h+=`<button class="${i===AC.i?'on':''}" data-p="${i}">${figSan(p.san)}${st.g||''}</button> `});
  $('#acMoves').innerHTML=h||'<span class="small">המהלכים יופיעו כאן</span>';
  $$('#acMoves [data-p]').forEach(b=>b.onclick=()=>{AC.i=+b.dataset.p;acadShow()});
  const on=$('#acMoves .on');if(on)on.scrollIntoView({block:'nearest'})}
-function acadGo(d){const ch=acadChapter();if(ch.type==='train'||ch.type==='puz')return;const n=Math.max(0,Math.min(ch.steps.length,AC.i+d));
+function acadGo(d){const ch=acadChapter();if(ch.type==='train'||ch.type==='puz'||ch.type==='play')return;const n=Math.max(0,Math.min(ch.steps.length,AC.i+d));
  if(d>0&&ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i))return;if(n===AC.i)return;const fwd=n===AC.i+1;AC.i=n;
  const p=AC.pos[AC.i];acadShow(fwd&&p.last?{from:p.last.from,to:p.last.to}:null);if(fwd&&p.last)snd(!!p.last.captured)}
-function acadClick(sq){if(acadChapter&&AC.course&&acadChapter().type==='puz')return pzClick(sq);if(!AC.wait)return;const c=AC.c;
+function acadClick(sq){if(acadChapter&&AC.course&&acadChapter().type==='puz')return pzClick(sq);if(AC.course&&acadChapter().type==='play')return plClick(sq);if(!AC.wait)return;const c=AC.c;
  if(AC.sel&&AC.sel!==sq){const f=AC.sel;AC.sel=null;return acadTry(f,sq)}
  const p=c.get(sq);if(p&&p.color===c.turn()){AC.sel=sq;const el=$('#bAcad');el.querySelectorAll('.sel,.t').forEach(x=>x.classList.remove('sel','t'));
   el.querySelector(`[data-sq="${sq}"]`).classList.add('sel');c.moves({square:sq,verbose:true}).forEach(m=>el.querySelector(`[data-sq="${m.to}"]`).classList.add('t'))}}
@@ -3437,22 +3442,23 @@ window.__acad={AC,acadOpen,ACAD:()=>ACAD,XL:()=>XL,PREM,acadLoad,startExtra};
 
 // ----- lock screen: what the course holds, the plans, and how to subscribe -----
 function fmtDate(d){try{return new Date(d).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'numeric'})}catch(e){return ''}}
+function acadSummary(){const n=k=>ACAT.filter(c=>c.kind===k).length;return [`${n('opening')} קורסי פתיחות`,`${n('game')} ניתוחי משחקים של אלופי עולם`,n('endgame')?'קורס סיומים':'',n('puzzles')?'חידות למתקדמים':''].filter(Boolean).join(', ')}
 function renderAcadLock(cid){
  const xl=cid.startsWith('x:')?LESSONS.find(l=>l.id===cid.slice(2)):null;
- const co=xl?{kind:'x',title:'תרגילים למתקדמים: '+xl.t,sub:'השיעור עצמו פתוח לכולם — התרגילים הנוספים למנויים',chs:['6 תרגילים קשים יותר באותו נושא','אתגרי מספר מהלכים, משבצות מסוכנות וסדר אכילה','עמדות שנבדקו במנוע']}:(ACAT.find(x=>x.id===cid)||ACAT[0]);
- $('#acTitle').innerHTML=`<small>${co.kind==='x'?'חברים על הלוח':co.kind==='game'?'ניתוח משחק':co.kind==='puzzles'?'חידות':'קורס פתיחה'}${co.level?' · '+co.level:''}</small>${co.title}`;
+ const co=xl?{kind:'x',title:'תרגילים למתקדמים: '+xl.t,sub:'השיעור עצמו פתוח לכולם — התרגילים הנוספים למנויים',chs:['6 תרגילים קשים יותר באותו נושא','אתגרי מספר מהלכים, משבצות מסוכנות וסדר אכילה','עמדות שנבדקו במנוע']}:cid==='all'?{kind:'all',title:'האקדמיה של טל-שחמט',sub:'כל הקורסים פתוחים עם מנוי אחד',chs:ACAT.map(c=>c.title)}:(ACAT.find(x=>x.id===cid)||ACAT[0]);
+ $('#acTitle').innerHTML=`<small>${co.kind==='x'?'חברים על הלוח':kindName(co)}${co.level?' · '+co.level:''}</small>${co.title}`;
  $('#acSub').textContent=co.sub||'';$('#acNav').hidden=true;$('#acMoves').innerHTML='';
  $('#acChapters').innerHTML=`<div class="aclockchs"><b>מה בקורס:</b><ol>${co.chs.map(t=>`<li>${bd(t)}</li>`).join('')}</ol></div>`;
  const why=PREM.state==='expired'?`<p class="aclockwhy">המנוי שלך הסתיים${PREM.exp?' ב-'+fmtDate(PREM.exp):''}. אפשר לחדש אותו בכל רגע.</p>`
   :PREM.state==='error'?`<p class="aclockwhy">לא הצלחנו לבדוק את המנוי. בדקו את החיבור לאינטרנט ונסו שוב.</p>`
   :!me?`<p class="aclockwhy">כבר יש לכם מנוי? <a href="#login">היכנסו לחשבון</a> והקורסים ייפתחו.</p>`:'';
  $('#acText').innerHTML=`<div class="aclock"><div class="aclockic" aria-hidden="true">🔒</div><h3>${xl?'התרגילים למתקדמים פתוחים למנויים':'האקדמיה פתוחה למנויים'}</h3>
-  <p>המנוי פותח את כל האקדמיה — חמישה קורסי פתיחות, שישה ניתוחי משחקים וחידות למתקדמים — ועוד כ-90 תרגילים למתקדמים בכל 15 השיעורים של "חברים על הלוח".</p>${why}
+  <p>המנוי פותח את כל האקדמיה — ${acadSummary()} — ועוד כ-90 תרגילים למתקדמים בכל 15 השיעורים של "חברים על הלוח", ואת תחרות החידות השבועית.</p>${why}
   <div class="acplans">${PLANS.map(p=>`<div class="acplan ${p.id==='m12'?'best':''}"><b>${p.name}</b><span class="pr">${p.price} ₪</span><span class="per">${p.per}</span>${p.note?`<span class="nt">${p.note}</span>`:''}</div>`).join('')}</div>
   <div class="achow"><b>איך מצטרפים?</b><ol><li>מוזמנים לפנות אלינו במספר <bdi dir="ltr">054-7860079</bdi> לבחירת מסלול ולתשלום.</li><li>אנו נפתח לכם חשבון באתר (או נשתמש בחשבון הקיים) ונפעיל את המנוי.</li><li>נכנסים עם שם המשתמש והקוד — וכל תכני המנוי פתוחים.</li></ol>
   <a class="btn go" href="${PAY_CONTACT.url}" target="_blank" rel="noopener">${PAY_CONTACT.text}</a></div>
   <button class="btn" id="acBackC">→ חזרה לקורסים</button></div>`;
- $('#acBackC').onclick=()=>{AC.lock=null;location.hash='#course'};$('#acBackC').textContent=xl?'→ חזרה לשיעורים':'→ חזרה לקורסים';
+ $('#acBackC').onclick=()=>{AC.lock=null;location.hash=xl?'#course':'#academy'};$('#acBackC').textContent=xl?'→ חזרה לשיעורים':'→ חזרה לאקדמיה';
  const c=new Chess();draw($('#bAcad'),{get:s=>c.get(s),click(){},drop(){}});acadArrows([],[]);
 }
 
@@ -3499,6 +3505,38 @@ function pzDone(anim){const Z=AC.pz,done=pzProg();Z.state='done';
  const ch=acadChapter();if(done.length===ch.puzzles.length){const pr=acadProg(AC.course.id);if(!pr.done.includes(ch.id)){pr.done.push(ch.id);save()}}}
 function pzAuto(){const Z=AC.pz,p=acadChapter().puzzles[Z.i],c=Z.c;if(Z.k>=p.l.length){pzShow();return}
  const r=p.l[Z.k];const mm=c.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||'q'});Z.k++;Z.last={from:mm.from,to:mm.to};snd(!!mm.captured);pzShow({from:mm.from,to:mm.to});setTimeout(()=>{if(AC.pz===Z)pzAuto()},800)}
+
+// ----- play it out: an endgame position against the computer (mate it / promote the pawn) -----
+function renderEgPlay(){const ch=acadChapter();$('#acNav').hidden=true;$('#acMoves').innerHTML='';if(!AC.pl||AC.pl.ch!==ch.id)plStart();else plShow()}
+function plStart(){const ch=acadChapter();const c=new Chess(ch.fen);AC.pl={ch:ch.id,c,side:c.turn(),n:0,state:'play',msg:'',last:null};AC.sel=null;plShow()}
+function plShow(anim){const ch=acadChapter(),Z=AC.pl,c=Z.c,goal=ch.goal==='promote'?'להכתיר את החייל':'לתת מט';
+ const left=ch.limit?Math.max(0,ch.limit-Z.n):null;
+ $('#acText').innerHTML=`<p class="acintro">${bd(ch.intro||'')}</p>
+  <div class="acask ${Z.state==='lose'?'bad':''}"><b>${Z.state==='win'?'הצלחתם!':Z.state==='lose'?'לא הפעם':`המשימה: ${goal}${ch.limit?` תוך ${ch.limit} מהלכים`:''}`}</b>
+  ${Z.state==='play'&&ch.limit?`<p class="small">נשארו ${left} מהלכים · המחשב מגן בכל הכוח.</p>`:''}
+  ${Z.msg?`<p class="why">${bd(Z.msg)}</p>`:''}
+  <div class="row">${Z.state==='play'&&ch.tip?`<button class="btn" id="plTip">טיפ</button>`:''}<button class="btn ${Z.state==='play'?'':'go'}" id="plAgain">${Z.state==='play'?'להתחיל מחדש':'שוב'}</button></div></div>`;
+ if($('#plTip'))$('#plTip').onclick=()=>{Z.msg=ch.tip;plShow()};$('#plAgain').onclick=plStart;
+ draw($('#bAcad'),{get:s=>c.get(s),flip:Z.side==='b',sel:AC.sel,targets:AC.sel&&Z.state==='play'?c.moves({square:AC.sel,verbose:true}):[],last:Z.last,check:c.in_check()?kingSq(c,c.turn()):null,anim,
+  click:plClick,drop:(f,t)=>plTry(f,t),canDrag:sq=>Z.state==='play'&&c.turn()===Z.side&&(c.get(sq)||{}).color===Z.side});acadArrows([],[])}
+function plClick(sq){const Z=AC.pl,c=Z.c;if(!Z||Z.state!=='play'||c.turn()!==Z.side)return;
+ if(AC.sel&&AC.sel!==sq&&c.moves({square:AC.sel,verbose:true}).some(m=>m.to===sq)){const f=AC.sel;AC.sel=null;return plTry(f,sq)}
+ const p=c.get(sq);AC.sel=p&&p.color===Z.side&&AC.sel!==sq?sq:null;plShow()}
+function plWin(msg,anim){const Z=AC.pl,ch=acadChapter(),pr=acadProg(AC.course.id);Z.state='win';Z.msg=msg;if(!pr.done.includes(ch.id)){pr.done.push(ch.id);save()}snd(true);plShow(anim);if(anim)fxBurst($('#bAcad'),anim.to,{text:'★',n:22})}
+function plLose(msg,anim){const Z=AC.pl;Z.state='lose';Z.msg=msg;snd(false);plShow(anim)}
+function plTry(from,to,pp){const Z=AC.pl,c=Z.c,ch=acadChapter();if(Z.state!=='play'||c.turn()!==Z.side)return;
+ const test=new Chess(c.fen());if(!pp&&acadPromo(test,from,to,x=>plTry(from,to,x)))return;
+ const m=c.move({from,to,promotion:pp||'q'});AC.sel=null;if(!m)return plShow();Z.n++;Z.last={from:m.from,to:m.to};const an={from:m.from,to:m.to};
+ if(c.in_checkmate())return plWin(`מט ב-${Z.n} מהלכים!`,an);
+ if(ch.goal==='promote'&&m.promotion)return plWin('החייל הוכתר! מכאן זה כבר ניצחון קל.',an);
+ if(c.in_stalemate())return plLose('פת! למלך השחור אין מהלכים, אבל הוא לא בשח — וזה תיקו. השאירו לו תמיד משבצת אחת.',an);
+ if(c.in_draw())return plLose('התיקו הגיע (לא נשאר מספיק חומר, או שהעמדה חזרה על עצמה).',an);
+ if(ch.limit&&Z.n>=ch.limit)return plLose(`נגמרו ${ch.limit} המהלכים. נסו שוב — ותכננו מראש.`,an);
+ Z.msg='';plShow(an);
+ setTimeout(()=>{if(AC.pl!==Z||Z.state!=='play')return;const r=best(c,3);if(!r)return;c.move(r);Z.last={from:r.from,to:r.to};snd(!!r.captured);
+  if(r.captured&&r.captured!=='p')return plLose('המחשב אכל לכם כלי. שמרו על הכלים קרוב למלך שלכם, או רחוק מהמלך היריב.',{from:r.from,to:r.to});
+  if(ch.goal==='promote'&&!c.board().some(row=>row.some(p=>p&&p.type==='p'&&p.color===Z.side)))return plLose('החייל נאכל. זכרו את האופוזיציה ואת משבצות המפתח.',{from:r.from,to:r.to});
+  plShow({from:r.from,to:r.to})},380)}
 
 /* ---------- Online play: two signed-in players, matched by clock and rating (Supabase: online_seek / online_move / online_action) ---------- */
 const ON={state:'lobby',tc:300,game:null,c:new Chess(),me:'w',sel:null,last:null,chan:null,poll:null,tick:null,seekT:null,me_r:null,busy:false,hist:null,view:null,flagSent:false};
@@ -3826,14 +3864,32 @@ function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);L
  $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
 $('#lsAgain').onclick=()=>{const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
+function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,open=PREM.state==='active';
+ return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
+function renderAcademy(){
+ const box=$('#academyBox'),open=PREM.state==='active';
+ const G=[['game','ניתוחי משחקים','משחקים גדולים של אלופי העולם — קספרוב, קרלסן, פישר ועוד — עם הסברים, שאלות "מה המהלך?" ותרגול'],
+  ['endgame','סיומים','העמדות שכל שחקן חייב להכיר: מטים בסיסיים, אופוזיציה, לוסנה ופילידור — כולל משחק נגד המחשב'],
+  ['opening','קורסי פתיחה','הרעיונות, התוכניות והמלכודות — משני צדי הלוח'],
+  ['puzzles','חידות למתקדמים','קומבינציות של כמה מהלכים, שנבדקו במנוע']];
+ const status=open?`<div class="acstat on">✓ המנוי שלך פעיל${PREM.exp?' עד '+fmtDate(PREM.exp):''}. כל התוכן פתוח.</div>`
+  :`<div class="acstat"><div><b>האקדמיה פתוחה למנויים</b><span>${acadSummary()} — ועוד תרגילים למתקדמים בכל שיעורי הקורס ותחרות שבועית.</span></div><button class="btn go" id="acJoin">איך מצטרפים?</button></div>`;
+ box.innerHTML=`<h1>האקדמיה של טל-שחמט</h1><p class="small">לשחקנים מדורגים (בערך 1200–2000): לומדים מהאלופים, מבינים סיומים, ומכירים את הפתיחות לעומק.</p>${status}
+ ${G.map(([k,h,sub])=>{const ORD=['kasp99','carl16','kasp85','carl04','wc14','wc11','century'];const L=ACAT.filter(c=>c.kind===k).sort((a,b)=>{const x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return (x<0?99:x)-(y<0?99:y)});if(!L.length)return '';return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="acards">${L.map(acardHtml).join('')}</div>`}).join('')}
+ <h2 class="trackh">עוד למנויים</h2>
+ <a class="cpcard" href="#comp"><span>🏆</span><div><b>תחרות החידות השבועית</b><small>סט חידות חדש, טבלת אלופים ופרס למקום הראשון</small></div><em>לתחרות ←</em></a>
+ <a class="cpcard" href="#course"><span>⭐</span><div><b>תרגילים למתקדמים בקורס</b><small>6 תרגילים קשים יותר בכל אחד מ-15 השיעורים של "חברים על הלוח"</small></div><em>לקורס ←</em></a>`;
+ box.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>acadOpen(b.dataset.ac));
+ if($('#acJoin'))$('#acJoin').onclick=()=>{AC.course=null;AC.lock='all';if(location.hash==='#acad')renderAcad();else location.hash='#acad'};
+}
 function renderCourse(){
  const box=$('#courseBox'),n=LESSONS.filter(l=>saved.badges.includes(l.id)).length;
  box.innerHTML=`<h1>חברים על הלוח</h1><p class="small">הקורס של טל-שחמט: במסלול הראשון כל כלי מציג את עצמו ומראה איך הוא זז, ובמסלול השני לומדים את הטריקים של האלופים. בסוף כל שיעור מקבלים תג. השלמתם ${n} מתוך ${LESSONS.length} שיעורים.</p>
  <div class="cast">${Object.keys(CAST).map(k=>`<figure>${chHtml(k,'bounce')}<figcaption>${CAST[k].name}</figcaption></figure>`).join('')}</div>
  ${[['basic','מסלול ראשון: מכירים את הכלים','לגילאי 5–7: כל כלי מציג את עצמו'],['adv','מסלול שני: למתקדמים','טקטיקות, תבניות מט ופתיחות — כמו אלופים']].map(([tr,h,sub])=>{const ls=LESSONS.filter(l=>(l.track||'basic')===tr);return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="lessons">${ls.map(l=>{const i=LESSONS.indexOf(l),done=saved.badges.includes(l.id);const xd=(saved.xdone||[]).includes(l.id),xo=PREM.state==='active';return `<div class="lwrap"><button class="lcard open" data-l="${l.id}">${chHtml(l.k)}<b>${i+1}. ${l.t}</b><span>${l.d}</span>${done?'<em>הושלם ✓</em>':'<em>לשיעור</em>'}</button><button class="lx ${xo?'':'locked'}" data-x="${l.id}">${xd?'✓ ':''}תרגילים למתקדמים${xo?'':' 🔒'}</button></div>`}).join('')}</div>`}).join('')}
- <a class="cpcard" href="#comp"><span>🏆</span><div><b>תחרות החידות השבועית</b><small>סט חידות חדש, טבלת אלופים ופרס למקום הראשון · למנויים</small></div><em>לתחרות ←</em></a><h2 class="trackh">מסלול שלישי: אקדמיה <small class="small">· לשחקנים מדורגים 1400–1800: פתיחות לעומק וניתוח משחקים</small></h2><div class="acards">${ACAT.map(co=>{const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,open=PREM.state==='active';return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${co.kind==='game'?'ניתוח משחק':co.kind==='puzzles'?'חידות':'קורס פתיחה'} · ${n} ${co.kind==='puzzles'?'סטים':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${d} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}).join('')}</div>`;
+ <a class="acteaser" href="#academy"><span class="ic">✦</span><div><b>האקדמיה של טל-שחמט</b><small>לשחקנים מדורגים: ${acadSummary()}, ותחרות חידות שבועית · למנויים</small></div><em>לאקדמיה ←</em></a>`;
  box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLesson(b.dataset.l));box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>startExtra(b.dataset.x));
- box.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>acadOpen(b.dataset.ac));
+ 
 }
 window.__tc={LS,SCRIPTS,LESSONS,lsMoves,startLesson,attackedBy};
 
@@ -4240,13 +4296,13 @@ window.__adv={AD,ADV,aMoves,aApply,aTerm,aBest,whiteBest,aWinMove,aExact,collect
 
 /* ---------- routing ---------- */
 function route(){
- let v=['home','adv','advl','course','acad','lesson','play','online','comp','arena','puzzles','rush','me','login','coach'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
+ let v=['home','adv','advl','course','academy','acad','lesson','play','online','comp','arena','puzzles','rush','me','login','coach'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
  if(v==='lesson'&&!LS.id)v='course';if(v==='advl'&&!AD.L)v='adv';if(v!=='advl'){$('#advOver').hidden=true;if(v!=='lesson'){try{speechSynthesis.cancel()}catch(e){}voiceStop()}}if(v==='adv')renderAdvMap();if(v==='advl')renderAdvLevel();if(v!=='lesson'){try{speechSynthesis.cancel()}catch(e){}clearInterval(LS.tourT)}
- if(v==='course')renderCourse();if(v==='acad')renderAcad();if(v==='online')renderOnline();if(v==='comp')renderComp();
+ if(v==='course')renderCourse();if(v==='academy')renderAcademy();if(v==='acad')renderAcad();if(v==='online')renderOnline();if(v==='comp')renderComp();
  if(v==='login')renderLogin();if(v==='coach')renderCoach();
  if(v==='me')renderMe();if(v==='home')renderHome();if(v==='arena')renderArena();if(v==='play')bars();if(v!=='rush'&&R.on)rzStop();if(v!=='home')heroStop();
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- $$('nav a').forEach(a=>{if(a.dataset.v===(v==='acad'||v==='lesson'?'course':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$$('.ngrp').forEach(g=>{g.classList.toggle('cur',!!g.querySelector('[aria-current]'));g.classList.remove('open');g.querySelector('.ngb').setAttribute('aria-expanded','false')});
+ $$('nav a').forEach(a=>{if(a.dataset.v===(v==='acad'?'academy':v==='lesson'?'course':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$$('.ngrp').forEach(g=>{g.classList.toggle('cur',!!g.querySelector('[aria-current]'));g.classList.remove('open');g.querySelector('.ngb').setAttribute('aria-expanded','false')});
 }
 addEventListener('hashchange',route);
 renderPlay();loadPuz(0);renderLearn();route();stars();sbLoad();
@@ -4663,6 +4719,13 @@ nav .ndd a[aria-current=page]{background:#fff0ee;color:var(--red-b,#e5483a);box-
 html,body,button,a,.card,input,select{touch-action:manipulation}
 /* same label weight for links and dropdown buttons in the menu */
 nav .ntop{font-weight:700;font-family:inherit}
+.acteaser{display:flex;align-items:center;gap:16px;margin:30px 0 8px;padding:18px 22px;border-radius:22px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#2e1065,#7c3aed 55%,#0e7490);box-shadow:0 10px 24px rgba(46,16,101,.28)}
+.acteaser .ic{font-size:34px;line-height:1}
+.acteaser div{flex:1;min-width:0}.acteaser b{display:block;font-size:21px}.acteaser small{opacity:.88;font-size:14.5px}
+.acteaser em{font-style:normal;font-weight:700;white-space:nowrap}
+.acstat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:14px 18px;border-radius:18px;background:#f5f3ff;border:2px solid #ddd6fe;margin:12px 0 6px;color:#2e1065}
+.acstat b{display:block;font-size:17px}.acstat span{font-size:14.5px;opacity:.85}
+.acstat.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600}
 .onclk{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:800;background:#f1f5f9;border-radius:10px;padding:2px 10px;min-width:64px;text-align:center}
 .onclk.run{background:#1e293b;color:#fff}
 .onclk.low{background:#dc2626;color:#fff}
