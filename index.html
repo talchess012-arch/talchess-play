@@ -3071,11 +3071,12 @@ async function renderCoach(){
    <div class="row"><input class="inp" data-kn="${c.id}" placeholder="שם הילד (או כמה שמות, מופרדים בפסיק)" maxlength="400"><button class="btn go" data-add="${c.id}">הוספת ילדים</button></div>
    ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>פעילות</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
   <div id="statsAdm"></div>
+  <div id="voiceAdm"></div>
   <div id="compAdm"></div>
   <div class="row" style="margin-top:28px"><button class="btn" id="lo2">התנתקות</button><button class="btn" id="schemaDl" title="קובץ עם מבנה מסד הנתונים וחוקי ההרשאות, בלי מידע של משתמשים — לשמירה בריפו הפרטי">⬇ גיבוי מבנה מסד הנתונים</button></div><div class="say" id="cmsg" hidden></div>`;
  const msg=(t,k='')=>{const m=$('#cmsg');m.hidden=false;m.className='say '+k;m.textContent=t};
  const call=async body=>{const {data,error}=await sb.functions.invoke('coach-admin',{body});if(error){let d='';try{d=(await error.context.json()).error}catch(_){}throw new Error(d||error.message)}return data};
- $('#lo2').onclick=logout;compCoach($('#compAdm'));coachStats($('#statsAdm'));
+ $('#lo2').onclick=logout;compCoach($('#compAdm'));coachStats($('#statsAdm'));voiceAdmin($('#voiceAdm'));
  $('#schemaDl').onclick=async()=>{try{const {data,error}=await sb.rpc('schema_export');if(error)throw error;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='schema.sql';document.body.appendChild(a);a.click();a.remove();toast('הקובץ schema.sql ירד')}catch(e){msg('ההורדה נכשלה: '+(e.message||e),'bad')}};
  if($('#clC'))$('#clC').onclick=()=>{newCreds=[];renderCoach()};
  if($('#cpC'))$('#cpC').onclick=async()=>{try{await navigator.clipboard.writeText(newCreds.map(c=>`${c.display_name}\tשם משתמש: ${c.username}\tקוד: ${c.code}`).join('\n'));toast('הועתק')}catch(e){toast('לא הצלחנו להעתיק — סמנו את הטבלה והעתיקו ידנית')}};
@@ -3579,6 +3580,9 @@ function hostMood(m){HV.base=m==='talk'?'talk':m==='think'?'think':'idle';
 function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#acHostBub').innerHTML=text.html;$('#acHostBub').scrollTop=0;if(text.mood==='wow'||text.mood==='point'){HV.base='talk';hostClip(text.mood)}else hostMood(text.mood||'talk');
  const fin=()=>{if(!AC.live||AC.live.tok!==my)return;if(text.mood==='think')hostMood('think');else{HV.base='idle';if(HV.cur==='talk')hostClip('idle')}L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
  L.speaking=true;const v=lsnVoice(),say=speakable(text.html);
+ const rec=text.key&&L.vo&&L.vo[text.key];
+ if(rec&&!LV.muted){try{if(L.audio)L.audio.pause();const a=new Audio(rec);L.audio=a;a.onended=fin;a.onerror=()=>{L.t=setTimeout(fin,1800+say.length*62)};a.play().catch(()=>{L.t=setTimeout(fin,1800+say.length*62)})}catch(e){L.t=setTimeout(fin,1800)}return}
+ if(text.silent){L.t=setTimeout(fin,1100);return}
  if(LV.muted||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
  try{speechSynthesis.cancel()}catch(e){}
  const parts=say.match(/[^.!?:]+[.!?:]*/g)||[say];let k=0;
@@ -3587,35 +3591,89 @@ function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#a
 // on phones the stream window sits above the board; on computers beside it, in the panel
 function hostPlace(live){const h=$('#acHost'),v=$('#v-acad');if(!h||!v)return;
  if(live&&innerWidth<=900)v.insertBefore(h,v.querySelector('.acb'));else{const bar=v.querySelector('.acbar');bar.after(h)}}
-function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();
- AC.live={ch:ch.id,tok:0,paused:false,speaking:false,asked:-1};$('#v-acad').classList.add('live');$('#acHost').hidden=false;$('#acLiveBtn').hidden=true;
+async function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();const vo=await voFetch(AC.course.id,ch.id);
+ AC.live={ch:ch.id,tok:0,paused:false,speaking:false,asked:-1,vo};$('#v-acad').classList.add('live');$('#acHost').hidden=false;$('#acLiveBtn').hidden=true;
  hostPlace(true);hostVids().forEach(v=>{if(!v.getAttribute('src')){v.preload='auto';v.src='king-'+v.dataset.s+'.mp4'}});HV.cur=null;hostClip('idle');
- const v=lsnVoice();$('#hcNote').textContent=v?'':'אין במכשיר הזה קול בעברית, אז השיעור מוצג עם כתוביות. בדפדפן Edge או בטלפון אנדרואיד יש בדרך כלל קול עברי.';
- $('#hcPlay').onclick=()=>{const L=AC.live;if(!L)return;L.paused=!L.paused;$('#hcPlay').textContent=L.paused?'▶':'⏸';if(L.paused){L.tok++;clearTimeout(L.t);try{speechSynthesis.cancel()}catch(e){}hostMood(null)}else lsnSay()};
+ const v=lsnVoice();$('#hcNote').textContent=Object.keys(vo).length?'':v?'':'אין במכשיר הזה קול בעברית, אז השיעור מוצג עם כתוביות. בדפדפן Edge או בטלפון אנדרואיד יש בדרך כלל קול עברי.';
+ $('#hcPlay').onclick=()=>{const L=AC.live;if(!L)return;L.paused=!L.paused;$('#hcPlay').textContent=L.paused?'▶':'⏸';if(L.paused){L.tok++;clearTimeout(L.t);if(L.audio)L.audio.pause();try{speechSynthesis.cancel()}catch(e){}hostMood(null)}else lsnSay()};
  $('#hcNext').onclick=()=>{const L=AC.live;if(!L)return;if(AC.wait){acadSolve(true);return}acadGo(1);lsnSay()};
  $('#hcPrev').onclick=()=>{acadGo(-1);lsnSay()};
  $('#hcMute').onclick=()=>{LV.muted=!LV.muted;$('#hcMute').textContent=LV.muted?'🔇':'🔊';if(LV.muted)try{speechSynthesis.cancel()}catch(e){}lsnSay()};
  $('#hcStop').onclick=lsnStop;
  if(AC.i>=ch.steps.length){AC.i=0;acadShow()}
  scrollTo({top:0,behavior:'smooth'});lsnSay()}
-function lsnStop(){const L=AC.live;AC.live=null;if(L){clearTimeout(L.t)}try{speechSynthesis.cancel()}catch(e){}
+function lsnStop(){const L=AC.live;AC.live=null;if(L){clearTimeout(L.t);if(L.audio)L.audio.pause()}try{speechSynthesis.cancel()}catch(e){}
  const v=$('#v-acad');if(v)v.classList.remove('live');const h=$('#acHost');if(h)h.hidden=true;hostVids().forEach(x=>x.pause());HV.cur=null;hostPlace(false);lsnBtn()}
 // say whatever the current step is, then move on by itself
 function lsnSay(){const L=AC.live;if(!L||L.paused||!AC.course)return;clearTimeout(L.t);const ch=acadChapter(),st=acadStep(),pos=AC.pos[AC.i],last=ch.steps.length;
  const ask=ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i)?ch.steps[AC.i]:null;
  let html='',mood='talk';
- if(AC.i===0)html=bd(ch.intro||AC.course.intro);
+ let key=null,silent=false;const recMode=L.vo&&Object.keys(L.vo).length>0;
+ if(AC.i===0){html=bd(ch.intro||AC.course.intro);key='i0'}
  else if(st){const lbl=pos.san?moveLabel(pos.ply,figSan(pos.san))+(st.g||''):'';html=(st.t?bd(st.t):lbl);if(/!!/.test(st.g||'')||pos.san&&/#/.test(pos.san))mood='wow';else if((st.a&&st.a.length)||(st.c&&st.c.length))mood='point';
-  if(!st.t&&lbl)html=bd(lbl)}
+  if(!st.t&&lbl)html=bd(lbl);key=st.t?'s'+AC.i:null;silent=!st.t&&recMode}
  const after=()=>{if(!AC.live||AC.live.paused)return;
-  if(ask){lsnSpeak({html:`<b>עצרו רגע — תורכם!</b> ${bd(ask.ask)} <span class="small">(שחקו על הלוח, או לחצו ⏭ כדי לראות)</span>`,mood:'think'},()=>{});return}
-  if(AC.i>=last){lsnSpeak({html:'וזה סוף הפרק. כל הכבוד! אפשר לעבור לפרק הבא, או לצפות שוב.',mood:'wow'},()=>{lsnStop()});return}
+  if(ask){lsnSpeak({html:`<b>עצרו רגע — תורכם!</b> ${bd(ask.ask)} <span class="small">(שחקו על הלוח, או לחצו ⏭ כדי לראות)</span>`,mood:'think',key:'q'+AC.i},()=>{});return}
+  if(AC.i>=last){lsnSpeak({html:'וזה סוף הפרק. כל הכבוד! אפשר לעבור לפרק הבא, או לצפות שוב.',mood:'wow',key:'end'},()=>{lsnStop()});return}
   acadGo(1);const p=AC.pos[AC.i];lsnSay()};
  if(!html){after();return}
- lsnSpeak({html,mood},after)}
+ lsnSpeak({html,mood,key,silent},after)}
 // a question answered on the board during the live lesson: carry on narrating
 const _acadSolve=acadSolve;acadSolve=function(shown,anim){_acadSolve(shown,anim);if(AC.live&&!AC.live.paused){AC.live.tok++;setTimeout(lsnSay,shown?300:900)}};
 addEventListener('hashchange',()=>{if(AC.live&&location.hash!=='#acad')lsnStop()});
+
+// ----- the coach's own voice: recordings per step, kept in protected storage (subscribers only) -----
+const VO={};
+async function voFetch(cid,chid,fresh){const k=cid+'/'+chid;if(VO[k]&&!fresh)return VO[k];const out={};
+ try{if(!sb||!me)return out;const st=sb.storage.from('voices');
+  const lists=await Promise.all([st.list(k,{limit:1000}),st.list('common',{limit:100})]);
+  const files=[...((lists[0].data)||[]).map(f=>k+'/'+f.name),...((lists[1].data)||[]).map(f=>'common/'+f.name)].filter(p=>/\.(webm|mp4|m4a|mp3|ogg)$/.test(p));
+  if(files.length){const {data}=await st.createSignedUrls(files,3600*3);(data||[]).forEach(r=>{if(r.signedUrl){const key=r.path.split('/').pop().replace(/\.\w+$/,'');out[key]=r.signedUrl}})}
+ }catch(e){console.warn('voices',e)}
+ VO[k]=out;return out}
+// every line the king says in a chapter, in order
+function voLines(co,ch){const L=[{key:'i0',lbl:'פתיחת הפרק',html:bd(ch.intro||co.intro)}];const pos=acadBuild(ch);
+ ch.steps.forEach((st,k)=>{const i=k+1;
+  if(st.ask)L.push({key:'q'+k,lbl:'שאלה לתלמיד',html:`עצרו רגע — תורכם! ${bd(st.ask)}`});
+  if(st.t){const p=pos[i];L.push({key:'s'+i,lbl:p&&p.san?moveLabel(p.ply,figSan(p.san))+(st.g||''):'הסבר',html:bd(st.t)})}});
+ return L}
+const REC={stream:null,mr:null,key:null};
+async function voiceAdmin(box){if(!box)return;if(PREM.state!=='active')await acadLoad();
+ const learn=ACAD.filter(c=>c.chapters.some(h=>!h.type));
+ if(!learn.length){box.innerHTML='';return}
+ const sel=box.dataset;const cid=sel.c&&learn.find(c=>c.id===sel.c)?sel.c:learn[0].id;const co=learn.find(c=>c.id===cid);
+ const chs=co.chapters.map((h,i)=>[h,i]).filter(([h])=>!h.type);const chi=sel.h&&chs.some(([,i])=>i==+sel.h)?+sel.h:chs[0][1];const ch=co.chapters[chi];
+ const vo=await voFetch(co.id,ch.id,true);const lines=voLines(co,ch);const done=lines.filter(l=>vo[l.key]).length;
+ box.innerHTML=`<h2 style="font-size:22px;color:var(--ink);margin-top:28px">הקלטת שיעורים בקול שלך</h2>
+ <p class="small">בוחרים פרק ומקליטים כל שורה. ההקלטה נשמרת מיד, ובשיעור בשידור המלך ידבר בקול שלך. שורות שלא הוקלטו יוקראו בקול הממוחשב. ההקלטות פתוחות רק למנויים.</p>
+ <div class="vorow"><select id="voC">${learn.map(c=>`<option value="${c.id}" ${c.id===cid?'selected':''}>${c.title.replace(/<[^>]+>/g,'')}</option>`).join('')}</select>
+ <select id="voH">${chs.map(([h,i])=>`<option value="${i}" ${i===chi?'selected':''}>פרק ${i+1}: ${h.t.replace(/<[^>]+>/g,'')}</option>`).join('')}</select>
+ <button class="btn go" id="voWatch">▶ צפו בפרק</button></div>
+ <p class="vodone">הוקלטו ${done} מתוך ${lines.length} שורות${vo.end?'':' · <button class="btn" data-k="end" data-common="1" style="padding:3px 10px">🎙 הקלטת משפט הסיום הכללי</button>'}</p>
+ <ol class="volist">${lines.map(l=>`<li class="${vo[l.key]?'ok':''}" data-k="${l.key}"><div class="vot"><small>${l.lbl}</small><p>${l.html}</p></div><div class="vob">
+  <button class="btn ${vo[l.key]?'':'go'} vrec" data-k="${l.key}">${vo[l.key]?'🎙 שוב':'🎙 הקלט'}</button>${vo[l.key]?`<button class="btn vplay" data-k="${l.key}">▶</button><button class="btn vdel" data-k="${l.key}" title="מחיקה">🗑</button>`:''}</div></li>`).join('')}</ol>`;
+ $('#voC').onchange=e=>{box.dataset.c=e.target.value;box.dataset.h='';voiceAdmin(box)};
+ $('#voH').onchange=e=>{box.dataset.c=cid;box.dataset.h=e.target.value;voiceAdmin(box)};
+ $('#voWatch').onclick=async()=>{await acadOpen(co.id,chi);setTimeout(()=>{const b=$('#acLiveBtn');if(b&&!b.hidden)b.click()},400)};
+ const path=(k,common)=>(common?'common/':co.id+'/'+ch.id+'/')+k;
+ box.querySelectorAll('.vrec,[data-common]').forEach(b=>b.onclick=()=>voRecord(b,path(b.dataset.k,b.dataset.common||b.dataset.k==='end'),()=>{box.dataset.c=cid;box.dataset.h=chi;voiceAdmin(box)}));
+ box.querySelectorAll('.vplay').forEach(b=>b.onclick=()=>{try{REC.play&&REC.play.pause()}catch(e){}REC.play=new Audio(vo[b.dataset.k]);REC.play.play()});
+ box.querySelectorAll('.vdel').forEach(b=>b.onclick=async()=>{if(!confirm('למחוק את ההקלטה הזו?'))return;const p=path(b.dataset.k);await sb.storage.from('voices').remove(['webm','mp4','m4a','ogg'].map(x=>p+'.'+x));box.dataset.c=cid;box.dataset.h=chi;voiceAdmin(box)})}
+async function voRecord(btn,path,after){
+ if(REC.mr&&REC.mr.state==='recording'){REC.mr.stop();return}
+ try{if(!REC.stream)REC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ catch(e){alert('אין גישה למיקרופון. אשרו לדפדפן להשתמש במיקרופון ונסו שוב.');return}
+ const type=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+ const mr=new MediaRecorder(REC.stream,type?{mimeType:type,audioBitsPerSecond:64000}:undefined);REC.mr=mr;const parts=[];
+ mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+ mr.onstop=async()=>{btn.textContent='שומר…';btn.disabled=true;
+  const base=(mr.mimeType||type||'audio/webm').split(';')[0];const ext=base.includes('mp4')?'mp4':'webm';const blob=new Blob(parts,{type:base});
+  const st=sb.storage.from('voices');await st.remove(['webm','mp4','m4a','ogg'].map(x=>path+'.'+x));
+  const {error}=await st.upload(path+'.'+ext,blob,{contentType:base,upsert:true});
+  if(error){alert('השמירה נכשלה: '+error.message);btn.disabled=false;btn.textContent='🎙 הקלט';return}
+  Object.keys(VO).forEach(k=>delete VO[k]);after&&after()};
+ document.querySelectorAll('.volist li').forEach(li=>li.classList.remove('recording'));const li=btn.closest('li');if(li)li.classList.add('recording');
+ btn.textContent='⏹ סיום הקלטה';btn.classList.add('recnow');mr.start()}
 
 /* ---------- Online play: two signed-in players, matched by clock and rating (Supabase: online_seek / online_move / online_action) ---------- */
 const ON={state:'lobby',tc:300,game:null,c:new Chess(),me:'w',sel:null,last:null,chan:null,poll:null,tick:null,seekT:null,me_r:null,busy:false,hist:null,view:null,flagSent:false};
@@ -4835,6 +4893,17 @@ nav .ntop{font-weight:700;font-family:inherit}
  #v-acad.live .achost .hbub{font-size:15px;max-height:none;flex:1;min-height:0;padding:9px 11px}
  #v-acad.live #hcNote{display:none}#v-acad.live .achost .hctl{justify-content:flex-start;gap:5px}#v-acad.live .achost .hctl .btn{min-height:34px;padding:4px 9px;font-size:13px}
 }
+.vorow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.vorow select{font:inherit;padding:8px 10px;border-radius:12px;border:2px solid rgba(0,0,0,.12);background:#fff;max-width:100%}
+.vodone{font-weight:700;color:#5b21b6;margin:6px 0 10px}
+.volist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.volist li{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff;border:2px solid rgba(0,0,0,.08);border-radius:16px;padding:10px 14px}
+.volist li.ok{border-color:#86efac;background:#f0fdf4}
+.volist li.recording{border-color:#e11d48;box-shadow:0 0 0 4px rgba(225,29,72,.15)}
+.volist .vot{flex:1;min-width:0}.volist .vot small{color:#7c3aed;font-weight:700}.volist .vot p{margin:3px 0 0;font-size:16.5px;line-height:1.55}
+.volist .vob{display:flex;gap:6px;flex-shrink:0}
+.volist .btn.recnow{background:#e11d48;color:#fff;border-color:#e11d48;animation:liveBlink 1.2s infinite}
+@media(max-width:700px){.volist li{flex-direction:column;align-items:stretch}.volist .vob{justify-content:flex-start}}
 .onclk{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:800;background:#f1f5f9;border-radius:10px;padding:2px 10px;min-width:64px;text-align:center}
 .onclk.run{background:#1e293b;color:#fff}
 .onclk.low{background:#dc2626;color:#fff}
