@@ -550,7 +550,8 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
  <section class="view acadv" id="v-acad" aria-label="אקדמיה">
   <div class="acb"><div class="board" id="bAcad"></div></div>
   <div class="panel acpanel">
-   <div class="acbar"><a class="btn" href="#academy">→ לאקדמיה</a><span class="aclvl">אקדמיה</span></div>
+   <div class="acbar"><a class="btn" href="#academy">→ לאקדמיה</a><button class="btn go" id="acLiveBtn" hidden>▶ צפו בשיעור</button><span class="aclvl">אקדמיה</span></div>
+   <div id="acHost" class="achost" hidden><div class="hfig"><img id="acHostImg" src="fig-knight-w.webp" alt=""></div><div class="hside"><div class="hname"><i></i>פרופסור פרש · בשידור</div><div class="hbub" id="acHostBub" aria-live="polite"></div><div class="hctl"><button class="btn" id="hcPrev" title="הקודם">⏮</button><button class="btn go" id="hcPlay">⏸</button><button class="btn" id="hcNext" title="הבא">⏭</button><button class="btn" id="hcMute" title="קול">🔊</button><button class="btn" id="hcStop">✕ סיום</button></div><p class="small" id="hcNote"></p></div></div>
    <h1 id="acTitle"></h1><p class="small" id="acSub"></p>
    <div id="acChapters"></div>
    <div id="acText" class="actext" aria-live="polite"></div>
@@ -3318,10 +3319,11 @@ function renderAcad(){
  $('#acSub').textContent=co.sub||'';
  $('#acChapters').innerHTML=`<details class="acdet"><summary><span>פרק ${AC.ch+1} מתוך ${co.chapters.length}</span><b>${bd(ch.t)}</b><i>כל הפרקים ▾</i></summary><div class="acchs">${co.chapters.map((c,i)=>`<button class="acch ${i===AC.ch?'on':''} ${pr.done.includes(c.id)?'done':''}" data-i="${i}"><b>${pr.done.includes(c.id)?'✓':i+1}</b><span>${bd(c.t)}</span></button>`).join('')}</div></details>`;
  $$('#acChapters [data-i]').forEach(b=>b.onclick=()=>{AC.ch=+b.dataset.i;AC.i=0;AC.tr=null;renderAcad();$('#acText').scrollIntoView({block:'nearest',behavior:'smooth'})});
+ if(AC.live&&AC.live.ch!==ch.id)lsnStop();const lb=$('#acLiveBtn');if(lb)lb.hidden=true;
  if(ch.type==='train')return renderTrain();
  if(ch.type==='puz')return renderPz();
  if(ch.type==='play')return renderEgPlay();
- AC.pos=acadBuild(ch);acadShow();
+ AC.pos=acadBuild(ch);acadShow();lsnBtn();
 }
 function renderAcadIndex(){if(location.hash==='#acad'){location.replace('#academy');return}
  $('#acTitle').innerHTML='<small>אקדמיה · 1400–1800</small>בחרו קורס';$('#acSub').textContent='';$('#acChapters').innerHTML='';
@@ -3537,6 +3539,70 @@ function plTry(from,to,pp){const Z=AC.pl,c=Z.c,ch=acadChapter();if(Z.state!=='pl
   if(r.captured&&r.captured!=='p')return plLose('המחשב אכל לכם כלי. שמרו על הכלים קרוב למלך שלכם, או רחוק מהמלך היריב.',{from:r.from,to:r.to});
   if(ch.goal==='promote'&&!c.board().some(row=>row.some(p=>p&&p.type==='p'&&p.color===Z.side)))return plLose('החייל נאכל. זכרו את האופוזיציה ואת משבצות המפתח.',{from:r.from,to:r.to});
   plShow({from:r.from,to:r.to})},380)}
+
+// ----- live lesson: a host figure narrates the chapter aloud, the board plays itself -----
+const SQH={a:'אָה',b:'בֵּה',c:'צֵה',d:'דֵה',e:'אֶה',f:'אֶף',g:'גֵה',h:'הָה'};
+const PCH={'♔':'מלך','♕':'מלכה','♖':'צריח','♗':'רץ','♘':'פרש','♚':'מלך','♛':'מלכה','♜':'צריח','♝':'רץ','♞':'פרש',K:'מלך',Q:'מלכה',R:'צריח',B:'רץ',N:'פרש'};
+const sqSay=s=>SQH[s[0]]+' '+s[1];
+function sayMove(num,dots,pc,from,cap,to,pro,chk,gl){
+ let t=num?`במהלך ${num}${dots?' של השחור':''}, `:'';
+ const who=pc?PCH[pc]:(from||cap||chk||gl||pro?'החייל':'');
+ if(cap)t+=`${who||'החייל'} לוקח ב${sqSay(to)}`;else t+=`${who?who+' ל':''}${sqSay(to)}`;
+ if(pro)t+=`, והופך ל${PCH[pro.replace('=','')]||'מלכה'}`;
+ if(chk==='+')t+=', שח';if(chk==='#')t+=', מט!';
+ if(gl==='!!')t+='. מהלך מבריק!';else if(gl==='!')t+='. מהלך חזק.';else if(gl==='?!')t+='. מהלך מפוקפק.';else if(gl==='!?')t+='. מהלך מעניין.';
+ return t}
+function speakable(html){let s=(html||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ');
+ s=s.replace(/\b(\d+)\.\s?(\.\.\.)?\s?(0-0-0|O-O-O)/g,(m,n,d)=>`במהלך ${n}, הצרחה ארוכה`).replace(/\b(\d+)\.\s?(\.\.\.)?\s?(0-0|O-O)/g,(m,n,d)=>`במהלך ${n}, הצרחה קצרה`).replace(/\b(0-0-0|O-O-O)\b/g,'הצרחה ארוכה').replace(/\b(0-0|O-O)\b/g,'הצרחה קצרה');
+ s=s.replace(/(?:(\d+)\.(\.\.)?\s?)?([♔♕♖♗♘♚♛♜♝♞KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(=[♕♖♗♘QRBN])?([+#])?(!!|\?!|!\?|!|\?)?/g,(m,num,dots,pc,ff,fr,cap,to,pro,chk,gl,off,all)=>{
+  if(!pc&&!cap&&!num&&!chk&&!gl&&!ff&&!pro)return sqSay(to); // a square in the text
+  const start=!all.slice(0,off).trim()||/[.:!?]\s*$/.test(all.slice(0,off));
+  return sayMove(start?num:null,dots,pc,ff,cap,to,pro,chk,gl)});
+ s=s.replace(/\b1-0\b/g,'ניצחון ללבן').replace(/\b0-1\b/g,'ניצחון לשחור').replace(/[—–]/g,', ').replace(/["״]/g,'').replace(/\.\.\./g,' ').replace(/\s+/g,' ').trim();
+ return s}
+const LV={voice:null,muted:false,tried:false};
+function lsnVoice(){if(LV.tried&&LV.voice)return LV.voice;const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];LV.tried=true;
+ const he=vs.filter(v=>/^(he|iw)/i.test(v.lang));LV.voice=he.find(v=>/natural|online|neural/i.test(v.name))||he.find(v=>/google/i.test(v.name))||he[0]||null;return LV.voice}
+try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{LV.tried=false;lsnVoice()}}catch(e){}
+function lsnBtn(){const b=$('#acLiveBtn');if(!b||!AC.course)return;const ch=acadChapter();b.hidden=!!(ch.type||AC.live);b.onclick=lsnStart}
+function hostMood(m){const h=$('#acHost');if(!h)return;h.classList.remove('talk','wow','think');if(m)h.classList.add(m)}
+function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#acHostBub').innerHTML=text.html;hostMood(text.mood||'talk');
+ const fin=()=>{if(!AC.live||AC.live.tok!==my)return;hostMood(text.mood==='think'?'think':null);L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
+ L.speaking=true;const v=lsnVoice(),say=speakable(text.html);
+ if(LV.muted||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
+ try{speechSynthesis.cancel()}catch(e){}
+ const parts=say.match(/[^.!?:]+[.!?:]*/g)||[say];let k=0;
+ const next=()=>{if(!AC.live||AC.live.tok!==my)return;if(k>=parts.length)return fin();const u=new SpeechSynthesisUtterance(parts[k++].trim());u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=next;u.onerror=next;speechSynthesis.speak(u)};
+ next()}
+function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();
+ AC.live={ch:ch.id,tok:0,paused:false,speaking:false,asked:-1};$('#v-acad').classList.add('live');$('#acHost').hidden=false;$('#acLiveBtn').hidden=true;
+ const img=$('#acHostImg');img.onerror=()=>{img.src='fig-king-w.webp'};
+ const v=lsnVoice();$('#hcNote').textContent=v?'':'אין במכשיר הזה קול בעברית, אז השיעור מוצג עם כתוביות. בדפדפן Edge או בטלפון אנדרואיד יש בדרך כלל קול עברי.';
+ $('#hcPlay').onclick=()=>{const L=AC.live;if(!L)return;L.paused=!L.paused;$('#hcPlay').textContent=L.paused?'▶':'⏸';if(L.paused){L.tok++;clearTimeout(L.t);try{speechSynthesis.cancel()}catch(e){}hostMood(null)}else lsnSay()};
+ $('#hcNext').onclick=()=>{const L=AC.live;if(!L)return;if(AC.wait){acadSolve(true);return}acadGo(1);lsnSay()};
+ $('#hcPrev').onclick=()=>{acadGo(-1);lsnSay()};
+ $('#hcMute').onclick=()=>{LV.muted=!LV.muted;$('#hcMute').textContent=LV.muted?'🔇':'🔊';if(LV.muted)try{speechSynthesis.cancel()}catch(e){}lsnSay()};
+ $('#hcStop').onclick=lsnStop;
+ if(AC.i>=ch.steps.length){AC.i=0;acadShow()}
+ if(innerWidth<=900)$('#acHost').scrollIntoView({block:'nearest',behavior:'smooth'});lsnSay()}
+function lsnStop(){const L=AC.live;AC.live=null;if(L){clearTimeout(L.t)}try{speechSynthesis.cancel()}catch(e){}
+ const v=$('#v-acad');if(v)v.classList.remove('live');const h=$('#acHost');if(h)h.hidden=true;lsnBtn()}
+// say whatever the current step is, then move on by itself
+function lsnSay(){const L=AC.live;if(!L||L.paused||!AC.course)return;clearTimeout(L.t);const ch=acadChapter(),st=acadStep(),pos=AC.pos[AC.i],last=ch.steps.length;
+ const ask=ch.steps[AC.i]&&ch.steps[AC.i].ask&&!AC.solved.has(ch.id+':'+AC.i)?ch.steps[AC.i]:null;
+ let html='',mood='talk';
+ if(AC.i===0)html=bd(ch.intro||AC.course.intro);
+ else if(st){const lbl=pos.san?moveLabel(pos.ply,figSan(pos.san))+(st.g||''):'';html=(st.t?bd(st.t):lbl);if(/!!/.test(st.g||'')||pos.san&&/#/.test(pos.san))mood='wow';
+  if(!st.t&&lbl)html=bd(lbl)}
+ const after=()=>{if(!AC.live||AC.live.paused)return;
+  if(ask){lsnSpeak({html:`<b>עצרו רגע — תורכם!</b> ${bd(ask.ask)} <span class="small">(שחקו על הלוח, או לחצו ⏭ כדי לראות)</span>`,mood:'think'},()=>{});return}
+  if(AC.i>=last){lsnSpeak({html:'וזה סוף הפרק. כל הכבוד! אפשר לעבור לפרק הבא, או לצפות שוב.',mood:'wow'},()=>{lsnStop()});return}
+  acadGo(1);const p=AC.pos[AC.i];lsnSay()};
+ if(!html){after();return}
+ lsnSpeak({html,mood},after)}
+// a question answered on the board during the live lesson: carry on narrating
+const _acadSolve=acadSolve;acadSolve=function(shown,anim){_acadSolve(shown,anim);if(AC.live&&!AC.live.paused){AC.live.tok++;setTimeout(lsnSay,shown?300:900)}};
+addEventListener('hashchange',()=>{if(AC.live&&location.hash!=='#acad')lsnStop()});
 
 /* ---------- Online play: two signed-in players, matched by clock and rating (Supabase: online_seek / online_move / online_action) ---------- */
 const ON={state:'lobby',tc:300,game:null,c:new Chess(),me:'w',sel:null,last:null,chan:null,poll:null,tick:null,seekT:null,me_r:null,busy:false,hist:null,view:null,flagSent:false};
@@ -4726,6 +4792,26 @@ nav .ntop{font-weight:700;font-family:inherit}
 .acstat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;padding:14px 18px;border-radius:18px;background:#f5f3ff;border:2px solid #ddd6fe;margin:12px 0 6px;color:#2e1065}
 .acstat b{display:block;font-size:17px}.acstat span{font-size:14.5px;opacity:.85}
 .acstat.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:600}
+/* live lesson host */
+.achost{display:flex;gap:14px;align-items:flex-end;margin:10px 0 12px;padding:12px 14px;border-radius:20px;background:linear-gradient(160deg,#fff7ed,#fde68a33);border:2px solid #fcd34d}
+.achost[hidden]{display:none}
+.achost .hfig{flex:0 0 auto;width:112px;height:150px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.achost .hfig::after{content:'';position:absolute;bottom:2px;left:18%;right:18%;height:12px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(3px);z-index:0}
+.achost .hfig img{position:relative;z-index:1;height:100%;width:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));transform-origin:50% 100%;transition:transform .3s}
+.achost.talk .hfig img{animation:hostTalk .9s ease-in-out infinite}
+.achost.wow .hfig img{animation:hostWow .7s ease-out 2}
+.achost.think .hfig img{transform:rotate(-6deg)}
+@keyframes hostTalk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-2deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes hostWow{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-22px) scale(1.06)}70%{transform:translateY(0) scale(.97,1.03)}100%{transform:none}}
+.achost .hside{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.achost .hname{font-size:13px;font-weight:700;color:#9a3412;display:flex;align-items:center;gap:7px}
+.achost .hname i{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 0 rgba(239,68,68,.6);animation:livePulse 1.6s infinite}
+.achost .hbub{position:relative;background:#fff;border-radius:16px;padding:11px 14px;font-size:16.5px;line-height:1.55;box-shadow:0 2px 10px rgba(0,0,0,.08);min-height:52px;max-height:220px;overflow:auto}
+.achost .hbub::before{content:'';position:absolute;bottom:14px;right:-8px;border:8px solid transparent;border-left-color:#fff;border-right:0}
+.achost .hctl{display:flex;gap:6px;flex-wrap:wrap}.achost .hctl .btn{padding:6px 11px;min-height:36px}
+#v-acad.live #acText{opacity:.85}
+@media(max-width:900px){#v-acad.live .achost{position:sticky;bottom:72px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.18);align-items:flex-start}#v-acad.live #hcNote{font-size:12px;margin:0}.achost .hfig{width:78px;height:104px}.achost .hbub{font-size:15px;max-height:150px}}
+@keyframes livePulse{70%{box-shadow:0 0 0 8px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
 .onclk{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:800;background:#f1f5f9;border-radius:10px;padding:2px 10px;min-width:64px;text-align:center}
 .onclk.run{background:#1e293b;color:#fff}
 .onclk.low{background:#dc2626;color:#fff}
