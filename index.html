@@ -537,6 +537,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
    <h1>לוח ניתוח</h1>
    <p class="small">מזיזים כלים לשני הצדדים וחוזרים אחורה עם החיצים. מהלך אחר יוצר הסתעפות, והקו הקודם נשמר. קליק ימני מצייר עיגול, וגרירה עם קליק ימני מציירת חץ.</p>
    <p class="small anhdr" id="anHdr" hidden></p>
+   <div class="anpl" id="anPl" hidden></div>
    <div class="eng">
     <div class="enghd"><label class="answ"><input type="checkbox" id="anEng" checked><span>מנוע Stockfish</span></label><span class="engd" id="anDepth"></span></div>
     <div class="elines" id="anLines"></div>
@@ -4640,18 +4641,31 @@ function evStandHtml(){const s=EV.stand;if(s.err||!s.rows.length)return'<p class
  return`<p class="small">מחושב מהמשחקים ששודרו ב-lichess. בטורנירים גדולים לא כל הלוחות משודרים, אז הטבלה הרשמית יכולה להיות שונה.</p><table class="evst"><thead><tr><th>#</th><th>שחקן</th><th>דירוג</th><th>משחקים</th><th>נקודות</th></tr></thead><tbody>${s.rows.slice(0,40).map((p,i)=>`<tr><td>${i+1}</td><td>${p.t?`<i class="tt">${esc(p.t)}</i> `:''}${esc(p.n)}</td><td>${p.r||''}</td><td>${p.g}</td><td><b>${pt(p.pts)}</b></td></tr>`).join('')}</tbody></table>`}
 async function evGame(gid){const r=EV.t.rounds.find(x=>x.id===EV.rid),g=(EV.games||[]).find(x=>x.id===gid);if(!r)return;
  try{const pgn=await evGet(`${LI}/round/${r.id}.pgn`,true),one=pgn.split(/\n\n(?=\[Event )/).find(x=>x.includes('/'+gid+'"'));if(!one)return;
-  anPgnIn(one);let n=AN.root;while(n.kids.length)n=n.kids[0];AN.cur=n;AN.flip=false;AN.live=g&&g.status==='*'?{rid:r.id,gid}:null;anSave();location.hash='#analysis';anLiveTick()}catch(e){alert('לא הצלחתי לטעון את המשחק.')}}
+  anPgnIn(one);let n=AN.root;while(n.kids.length)n=n.kids[0];AN.cur=n;AN.flip=false;AN.live=g&&g.status==='*'?{rid:r.id,gid,url:`${LI}/${EV.t.tour.slug}/${r.slug}/${r.id}`}:null;if(AN.live)anLiveClk(g);anSave();location.hash='#analysis';anLiveTick()}catch(e){alert('לא הצלחתי לטעון את המשחק.')}}
 /* following a live game inside the analysis board: new moves join the main line */
 function anLiveTick(){clearTimeout(AN.liveT);const L=AN.live;anLiveUI();if(!L)return;
  AN.liveT=setTimeout(async()=>{if(AN.live!==L)return;if(location.hash!=='#analysis')return anLiveTick();
-  try{const pgn=await evGet(`${LI}/round/${L.rid}.pgn`,true),one=pgn.split(/\n\n(?=\[Event )/).find(x=>x.includes('/'+L.gid+'"'));if(one&&AN.live===L)anLiveMerge(one)}catch(e){}anLiveTick()},15000)}
-function anLiveMerge(pgn){const res=(pgn.match(/\[Result "([^"]*)"\]/)||[])[1];const body=pgn.replace(/^\[.*\]\s*$/gm,'').replace(/\{[^}]*\}/g,' ').replace(/\([^()]*\)/g,' ');
- const sans=body.split(/\s+/).map(t=>t.replace(/^\d+\.+/,'')).filter(t=>t&&!/^(1-0|0-1|1\/2-1\/2|\*|\$\d+)$/.test(t));
- let n=AN.root,end=n;while(end.kids.length)end=end.kids[0];const atEnd=AN.cur===end;let added=0;
- for(const s of sans){const c=new Chess(n.fen),m=c.move(s,{sloppy:true});if(!m)break;const u=m.from+m.to+(m.promotion||'');let k=n.kids.find(x=>x.uci===u);
+  try{const pgn=await evGet(`${LI}/round/${L.rid}.pgn`,true),one=pgn.split(/\n\n(?=\[Event )/).find(x=>x.includes('/'+L.gid+'"'));if(one&&AN.live===L)anLiveMerge(one);
+   if(L.url&&AN.live===L){const j=await evGet(L.url),g=(j.games||[]).find(x=>x.id===L.gid);if(g)anLiveClk(g)}}catch(e){}anLiveTick()},15000)}
+function anLiveClk(g){const p=g.players||[];AN.lc={w:p[0]&&p[0].clock,b:p[1]&&p[1].clock,think:g.thinkTime||0,at:Date.now(),fen:g.fen};anClock()}
+function anLiveMerge(pgn){const res=(pgn.match(/\[Result "([^"]*)"\]/)||[])[1];const body=pgn.replace(/^\[.*\]\s*$/gm,'').replace(/\([^()]*\)/g,' ');
+ let n=AN.root,end=n;while(end.kids.length)end=end.kids[0];const atEnd=AN.cur===end;let added=0,ok=true;
+ for(let t of body.match(/\{[^}]*\}|[^\s{}]+/g)||[]){
+  if(t[0]==='{'){const ck=t.match(/\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/);if(ck&&n.par)n.clk=+ck[1]*3600+ +ck[2]*60+ +ck[3];continue}
+  t=t.replace(/^\d+\.+/,'');if(!ok||!t||/^(1-0|0-1|1\/2-1\/2|\*|\$\d+)$/.test(t))continue;
+  const c=new Chess(n.fen),m=c.move(t,{sloppy:true});if(!m){ok=false;continue}const u=m.from+m.to+(m.promotion||'');let k=n.kids.find(x=>x.uci===u);
   if(!k){k=anNode(n,m,c.fen());n.kids.splice(n.kids.indexOf(k),1);n.kids.unshift(k);added++}else if(n.kids[0]!==k&&added){n.kids.splice(n.kids.indexOf(k),1);n.kids.unshift(k)}n=k}
  if(res&&res!=='*')AN.live=null;
- if(added){if(atEnd){AN.cur=n;snd(false)}anSave();anRender(atEnd)}else anLiveUI()}
+ if(added){if(atEnd){AN.cur=n;snd(false)}anSave();anRender(atEnd)}else{anLiveUI();anClock()}}
+const anFmt=s=>{if(s==null||isNaN(s))return'';s=Math.max(0,s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:s<20?`${m}:${String(x).padStart(2,'0')}.${Math.floor(s*10%10)}`:`${m}:${String(x).padStart(2,'0')}`};
+function anClock(){const box=$('#anPl');if(!box)return;clearTimeout(AN.clkT);const P=AN.pl;if(!P){box.hidden=true;return}
+ const n=AN.cur,clk={w:null,b:null};for(let x=n;x&&x.par;x=x.par){const side=x.par.fen.split(' ')[1];if(clk[side]==null&&x.clk!=null)clk[side]=x.clk;if(clk.w!=null&&clk.b!=null)break}
+ const turn=n.fen.split(' ')[1];let end=AN.root;while(end.kids.length)end=end.kids[0];
+ const live=AN.live&&AN.lc&&n===end,tick=live&&AN.lc.fen&&AN.lc.fen.split(' ')[0]===n.fen.split(' ')[0];
+ if(tick){for(const k of['w','b'])if(AN.lc[k]!=null)clk[k]=AN.lc[k]/100;clk[turn]-=AN.lc.think+(Date.now()-AN.lc.at)/1000}
+ const row=k=>{const x=P[k];return`<div class="anpr${turn===k&&(live||n.par)?' on':''}"><i class="pd ${k}"></i>${x.t?`<i class="tt">${esc(x.t)}</i>`:''}<span class="nm">${esc(x.n||(k==='w'?'לבן':'שחור'))}</span>${x.r?`<span class="rt">${esc(x.r)}</span>`:''}<b class="ck${tick&&turn===k?' run':''}">${anFmt(clk[k])}</b></div>`};
+ const top=AN.flip?'w':'b';box.hidden=false;box.innerHTML=row(top)+row(top==='w'?'b':'w');
+ if(tick)AN.clkT=setTimeout(anClock,clk[turn]<20?100:500)}
 function anLiveUI(){const h=$('#anHdr');if(!h)return;h.classList.toggle('live',!!AN.live)}
 $('#eventsBox').onclick=e=>{const q=x=>e.target.closest(x);let b;
  if(b=q('[data-tab]')){EV.tab=b.dataset.tab;EV.more=false;return renderEvents()}
@@ -4665,7 +4679,7 @@ $('#eventsBox').onclick=e=>{const q=x=>e.target.closest(x);let b;
 /* ---------- analysis board: a move tree with branches, PGN in and out, live Stockfish ---------- */
 const AN={root:null,cur:null,map:{},n:0,flip:false,sel:null,promo:null,hdr:''};
 function anNode(par,m,fen){const n={id:++AN.n,par,kids:[],sh:[],fen,san:m?m.san:null,uci:m?m.from+m.to+(m.promotion||''):null,from:m?m.from:null,to:m?m.to:null,c:''};AN.map[n.id]=n;if(par)par.kids.push(n);return n}
-function anReset(fen){AN.n=0;AN.live=null;clearTimeout(AN.liveT);AN.map={};const c=fen?new Chess(fen):new Chess();AN.root=anNode(null,null,c.fen());AN.cur=AN.root;AN.sel=AN.promo=null;AN.hdr=''}
+function anReset(fen){AN.n=0;AN.live=null;AN.lc=null;AN.pl=null;clearTimeout(AN.liveT);AN.map={};const c=fen?new Chess(fen):new Chess();AN.root=anNode(null,null,c.fen());AN.cur=AN.root;AN.sel=AN.promo=null;AN.hdr=''}
 const anChess=n=>new Chess(n.fen);
 const anPly=n=>{const p=n.fen.split(' ');return(+p[5]-1)*2+(p[1]==='b'?1:0)};
 function anChild(par,m){const c=new Chess(par.fen),r=c.move(m,{sloppy:true});if(!r)return null;const u=r.from+r.to+(r.promotion||'');return par.kids.find(k=>k.uci===u)||anNode(par,r,c.fen())}
@@ -4680,7 +4694,7 @@ function anRender(anim){if(!AN.root)anReset();const n=AN.cur,c=anChess(n);
  draw($('#bAn'),{get:s=>c.get(s),flip:AN.flip,sel:AN.sel,targets:AN.sel?c.moves({square:AN.sel,verbose:true}):[],last:n.from?{from:n.from,to:n.to}:null,check:c.in_check()?kingSq(c,c.turn()):null,anim:anim&&n.from?{from:n.from,to:n.to}:null,
   canDrag:s=>{const p=c.get(s);return!AN.promo&&!!p&&p.color===c.turn()},click:anClick,drop:(f,t)=>anTry(f,t,false)});
  const o=$('#oAn');if(AN.promo){o.hidden=false;o.innerHTML=`<div class="card"><h3>הכתרה</h3><div class="promo">${['q','r','b','n'].map(t=>`<button data-p="${t}" aria-label="${t}"><i class="pc ${c.turn()}${t}"></i></button>`).join('')}</div></div>`}else{o.hidden=true;o.innerHTML=''}
- $('#evBar').classList.toggle('flip',AN.flip);annoPaint($('#bAn'));anTree();anNavState();anEngGo()}
+ $('#evBar').classList.toggle('flip',AN.flip);annoPaint($('#bAn'));anClock();anTree();anNavState();anEngGo()}
 function anMv(n,force){const p=anPly(n.par),no=Math.floor(p/2)+1;return`<span class="mp">${p%2===0?`<span class="mn">${no}.</span>`:force?`<span class="mn">${no}…</span>`:''}<span class="mv${n===AN.cur?' cur':''}" data-n="${n.id}">${n.san}</span></span> `+(n.c?`<span class="cm">${esc(n.c)}</span> `:'')}
 function anSeq(p,force){let h='';while(p.kids.length){const m=p.kids[0];h+=anMv(m,force);force=false;
   if(p.kids.length>1){h+=p.kids.slice(1).map(v=>`<div class="var">${anMv(v,true)}${anSeq(v,false)}</div>`).join('');force=true}p=m}return h}
@@ -4689,19 +4703,23 @@ function anNavState(){const n=AN.cur;$('#anFirst').disabled=$('#anPrev').disable
  $('#anClr').hidden=!n.sh.length;let x=n,main=true;while(x.par){if(x.par.kids[0]!==x){main=false;break}x=x.par}$('#anPromote').disabled=main;$('#anDel').disabled=!n.par}
 function anPgnOut(){const std=AN.root.fen===new Chess().fen();
  const shs=n=>{const c=n.sh.filter(x=>x.f===x.t),a=n.sh.filter(x=>x.f!==x.t);return(c.length?`[%csl ${c.map(x=>x.c+x.f).join(',')}]`:'')+(a.length?`[%cal ${a.map(x=>x.c+x.f+x.t).join(',')}]`:'')};
- const cm=n=>{const t=[shs(n),n.c.replace(/[{}]/g,'')].filter(Boolean).join(' ');return t?`{${t}} `:''};
+ const ck=n=>{if(n.clk==null)return'';const v=Math.round(n.clk);return`[%clk ${Math.floor(v/3600)}:${String(Math.floor(v%3600/60)).padStart(2,'0')}:${String(v%60).padStart(2,'0')}]`};
+ const cm=n=>{const t=[shs(n)+ck(n),n.c.replace(/[{}]/g,'')].filter(Boolean).join(' ');return t?`{${t}} `:''};
  const mt=(n,f)=>{const p=anPly(n.par),no=Math.floor(p/2)+1;return(p%2===0?no+'. ':f?no+'... ':'')+n.san+' '+cm(n)};
  const seq=(p,f)=>{let s='';while(p.kids.length){const m=p.kids[0];s+=mt(m,f);f=false;if(p.kids.length>1){s+=p.kids.slice(1).map(v=>'('+(mt(v,true)+seq(v,false)).trim()+') ').join('');f=true}p=m}return s};
- return(std?'':`[SetUp "1"]\n[FEN "${AN.root.fen}"]\n\n`)+(cm(AN.root)+seq(AN.root,false)+'*').trim()}
+ const P=AN.pl,ph=P?['White','Black'].map(k=>{const x=P[k==='White'?'w':'b'];return(x.n?`[${k} "${x.n.replace(/"/g,"'")}"]\n`:'')+(x.t?`[${k}Title "${x.t}"]\n`:'')+(x.r?`[${k}Elo "${x.r}"]\n`:'')}).join(''):'';
+ return(ph+(std?'':`[SetUp "1"]\n[FEN "${AN.root.fen}"]\n`)+(ph||!std?'\n':'')+cm(AN.root)+seq(AN.root,false)+'*').trim()}
 function anPgnIn(txt){txt=String(txt||'').replace(/\r/g,'').trim();if(!txt)return'הדביקו קודם משחק או עמדה.';
  if(!txt.includes('\n')&&/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+\s+[wb]\b/.test(txt)){const c=new Chess();if(!c.load(txt))return'העמדה (FEN) לא תקינה.';anReset(c.fen());anSave();anRender();return''}
  const hd={};txt=txt.replace(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]\s*$/gm,(_,k,v)=>{hd[k]=v;return''});
  let start;if(hd.FEN){const c=new Chess();if(!c.load(hd.FEN))return'העמדה (FEN) במשחק לא תקינה.';start=c.fen()}
  anReset(start);const pn=c=>hd[c]?[hd[c+'Title'],hd[c],hd[c+'Elo']&&`(${hd[c+'Elo']})`].filter(Boolean).join(' '):'';
- if(hd.White||hd.Black)AN.hdr=[[pn('White'),pn('Black')].filter(Boolean).join(' – '),hd.BroadcastName||hd.Event,!hd.BroadcastName&&hd.Date&&hd.Date.replace(/\.\?\?/g,'')].filter(x=>x&&!/^\?/.test(x)).join(' · ');
+ if(hd.White||hd.Black)AN.pl={w:{n:hd.White||'',t:hd.WhiteTitle||'',r:hd.WhiteElo||''},b:{n:hd.Black||'',t:hd.BlackTitle||'',r:hd.BlackElo||''}};
+ if(hd.White||hd.Black)AN.hdr=[hd.BroadcastName||hd.Event,!hd.BroadcastName&&hd.Date&&hd.Date.replace(/\.\?\?/g,'')].filter(x=>x&&!/^\?/.test(x)).join(' · ');
  const toks=txt.match(/\{[^}]*\}|;[^\n]*|\$\d+|\(|\)|[^\s(){};]+/g)||[];let cur=AN.root,prev=null;const st=[];let cnt=0;
  for(let t of toks){
   if(t[0]==='{'){const tg=prev||cur,b=t.slice(1,-1);for(const m of b.matchAll(/\[%(csl|cal)\s+([^\]]*)\]/g))for(const x of m[2].split(',')){const v=x.trim();if(/^[GRBY][a-h][1-8]([a-h][1-8])?$/.test(v))tg.sh.push({c:v[0],f:v.slice(1,3),t:v.length>3?v.slice(3,5):v.slice(1,3)})}
+   const ck=b.match(/\[%clk\s+(\d+):(\d+):(\d+(?:\.\d+)?)\]/);if(ck&&prev)prev.clk=+ck[1]*3600+ +ck[2]*60+ +ck[3];
    const s=b.replace(/\[%[^\]]*\]/g,'').trim();if(s&&prev)prev.c=(prev.c?prev.c+' ':'')+s;continue}
   if(t[0]===';'||t[0]==='$')continue;
   if(t==='('){st.push([cur,prev]);if(prev){cur=prev.par;prev=null}continue}
@@ -5215,6 +5233,15 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .evst td:first-child,.evst th:first-child{width:32px;color:var(--soft)}
 #anHdr.live::before{content:"● שידור חי · ";color:#e5383b;font-weight:800}
 @media(max-width:600px){.evgrid{grid-template-columns:1fr 1fr;gap:10px}.evb b{font-size:13.5px}.evb small.pl{display:none}.evgames{grid-template-columns:1fr 1fr;gap:10px}.evth img{display:none}}
+.anpl{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px}
+.anpr{display:flex;align-items:center;gap:6px;direction:ltr;font-size:13px;padding:4px 6px;border-radius:9px;background:rgba(0,0,0,.035)}
+.anpr .pd{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px #3b3531}.anpr .pd.w{background:#fff}.anpr .pd.b{background:#3b3531}
+.anpr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.anpr .rt{color:var(--soft);font-size:12px}
+.anpr .ck{margin-left:auto;font:700 15px/1 ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;border-radius:7px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);min-width:64px;text-align:center}
+.anpr.on .ck{background:#3b3531;color:#fff;box-shadow:none}
+.anpr .ck.run{background:#16a34a;color:#fff}
+.anpr .ck:empty{display:none}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
