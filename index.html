@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-bg="b">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -278,6 +278,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 </style>
 </head>
 <body>
+<div id="bgFx" aria-hidden="true"></div>
 
 <style>
 header{background:var(--red);color:#fff;padding:12px max(4vw,14px) 0}
@@ -2987,6 +2988,11 @@ const BUMPED={};
 window.siteBump=k=>{if(!sb)return;BUMPED[k]=(BUMPED[k]||0)+1;if(BUMPED[k]>40)return;try{sb.rpc('site_bump',{p_kind:k}).then(()=>{},()=>{})}catch(e){}};
 try{if(!sessionStorage.getItem('tc-visit')){sessionStorage.setItem('tc-visit','1');setTimeout(()=>siteBump('visit'),1500)}}catch(e){}
 setTimeout(liveStart,800);
+/* floating chess pieces drifting up behind everything */
+(function(){const box=document.getElementById('bgFx');if(!box)return;const P=['pawn','knight','bishop','rook','queen','king'];const n=innerWidth<700?7:13;let h='';
+ for(let i=0;i<n;i++){const p=P[i%6],c=Math.random()<.5?'w':'b',sz=Math.round(46+Math.random()*64),dur=Math.round(38+Math.random()*34),del=-Math.round(Math.random()*dur),x=Math.round((i+.5)/n*100+(Math.random()*8-4)),r=Math.round(Math.random()*30-15);
+  h+=`<img src="fig-${p}-${c}.webp" alt="" style="--x:${x}%;--sz:${sz}px;--d:${dur}s;--dl:${del}s;--r:${r}deg;--sw:${Math.round(18+Math.random()*30)}px" onerror="this.remove()">`}
+ box.innerHTML=h})();
 /* signed-in players tell the server "I'm here, doing X" — only their own coach can see it */
 let HB_T=0;function heartbeat(){if(!sb||!me||document.hidden)return;const now=Date.now();if(now-HB_T<20000)return;HB_T=now;try{sb.rpc('heartbeat',{p_activity:(location.hash.slice(1)||'home').split(/[/?]/)[0]}).then(()=>{},()=>{})}catch(e){}}
 setInterval(()=>{HB_T=0;heartbeat()},60000);addEventListener('hashchange',()=>{HB_T=0;setTimeout(heartbeat,400)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){HB_T=0;heartbeat()}});
@@ -4966,6 +4972,35 @@ nav .ntop{font-weight:700;font-family:inherit}
 .cpadm .row{margin-top:6px}
 .cpcard{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;background:linear-gradient(90deg,#fef3c7,#fde68a);border-radius:18px;padding:14px 18px;margin:18px 0 6px;border:2px solid #f59e0b}.cpcard span{font-size:34px}.cpcard div{flex:1;display:flex;flex-direction:column}.cpcard small{color:#78350f}.cpcard em{font-style:normal;font-weight:800;color:#92400e}
 .cpok{color:#15803d;font-weight:800}
+
+/* ===== bright animated backgrounds (pick one via html[data-bg]) ===== */
+html[data-bg] body{background:var(--bg)}
+html[data-bg] body::before{opacity:1}
+/* A: colourful chess tiles drifting slowly */
+html[data-bg=a] body::before{background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNjAiIGhlaWdodD0iMzYwIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiMyMmM1NWUiIGZpbGwtb3BhY2l0eT0iMC4zNCIvPjxyZWN0IHg9IjYwIiB5PSIwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTIwIiB5PSIwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiMyMmM1NWUiIGZpbGwtb3BhY2l0eT0iMC4yMiIvPjxyZWN0IHg9IjE4MCIgeT0iMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjI0MCIgeT0iMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZjOTRhIiBmaWxsLW9wYWNpdHk9IjAuMzQiLz48cmVjdCB4PSIzMDAiIHk9IjAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIwIiB5PSI2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjYwIiB5PSI2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZjOTRhIiBmaWxsLW9wYWNpdHk9IjAuMTYiLz48cmVjdCB4PSIxMjAiIHk9IjYwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTgwIiB5PSI2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjMjJjNTVlIiBmaWxsLW9wYWNpdHk9IjAuMjgiLz48cmVjdCB4PSIyNDAiIHk9IjYwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMzAwIiB5PSI2MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZjOTRhIiBmaWxsLW9wYWNpdHk9IjAuMTYiLz48cmVjdCB4PSIwIiB5PSIxMjAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2VmNWE0YSIgZmlsbC1vcGFjaXR5PSIwLjM0Ii8+PHJlY3QgeD0iNjAiIHk9IjEyMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjEyMCIgeT0iMTIwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiMyMmM1NWUiIGZpbGwtb3BhY2l0eT0iMC4yMiIvPjxyZWN0IHg9IjE4MCIgeT0iMTIwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjQwIiB5PSIxMjAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2VmNWE0YSIgZmlsbC1vcGFjaXR5PSIwLjE2Ii8+PHJlY3QgeD0iMzAwIiB5PSIxMjAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIwIiB5PSIxODAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI2MCIgeT0iMTgwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNlZjVhNGEiIGZpbGwtb3BhY2l0eT0iMC4xNiIvPjxyZWN0IHg9IjEyMCIgeT0iMTgwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTgwIiB5PSIxODAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iIzhiNWNmNiIgZmlsbC1vcGFjaXR5PSIwLjIyIi8+PHJlY3QgeD0iMjQwIiB5PSIxODAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzMDAiIHk9IjE4MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZWY1YTRhIiBmaWxsLW9wYWNpdHk9IjAuMzQiLz48cmVjdCB4PSIwIiB5PSIyNDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2Y5NzMxNiIgZmlsbC1vcGFjaXR5PSIwLjM0Ii8+PHJlY3QgeD0iNjAiIHk9IjI0MCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii41NSIvPjxyZWN0IHg9IjEyMCIgeT0iMjQwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiM4YjVjZjYiIGZpbGwtb3BhY2l0eT0iMC4yMiIvPjxyZWN0IHg9IjE4MCIgeT0iMjQwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMjQwIiB5PSIyNDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iIzNiODJmNiIgZmlsbC1vcGFjaXR5PSIwLjM0Ii8+PHJlY3QgeD0iMzAwIiB5PSIyNDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIwIiB5PSIzMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSI2MCIgeT0iMzAwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNlZjVhNGEiIGZpbGwtb3BhY2l0eT0iMC4xNiIvPjxyZWN0IHg9IjEyMCIgeT0iMzAwIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjU1Ii8+PHJlY3QgeD0iMTgwIiB5PSIzMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iIzIyYzU1ZSIgZmlsbC1vcGFjaXR5PSIwLjI4Ii8+PHJlY3QgeD0iMjQwIiB5PSIzMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNTUiLz48cmVjdCB4PSIzMDAiIHk9IjMwMCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiBmaWxsPSIjZWM0ODk5IiBmaWxsLW9wYWNpdHk9IjAuMTYiLz48L3N2Zz4=) 0 0/360px 360px;transform:rotate(-8deg) scale(1.4);animation:bgDrift 70s linear infinite}
+html[data-bg=a] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,light-dark(rgba(255,251,244,.55),rgba(25,22,20,.6)) 0,transparent 70%)}
+@keyframes bgDrift{to{background-position:360px 360px}}
+/* B: moving coloured lights over a fine board */
+html[data-bg=b] body::before{inset:-20%;background:
+ radial-gradient(28vmax 28vmax at 20% 25%,rgba(239,90,74,.42),transparent 70%),
+ radial-gradient(30vmax 30vmax at 80% 20%,rgba(255,201,74,.45),transparent 70%),
+ radial-gradient(32vmax 32vmax at 75% 80%,rgba(17,163,157,.40),transparent 70%),
+ radial-gradient(28vmax 28vmax at 15% 85%,rgba(139,92,246,.38),transparent 70%);filter:saturate(1.15);animation:bgLights 26s ease-in-out infinite alternate}
+html[data-bg=b] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:conic-gradient(rgba(255,255,255,.38) 25%,transparent 0 50%,rgba(255,255,255,.38) 0 75%,transparent 0) 0 0/72px 72px}
+@keyframes bgLights{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-3%) rotate(8deg)}100%{transform:translate(-4%,3%) rotate(-6deg)}}
+/* C: a board floor in perspective under a warm sky, rolling toward you */
+html[data-bg=c] body{background:linear-gradient(180deg,light-dark(#ffe9d6,#241a2c) 0,light-dark(#fff6ea,#1d1820) 45%,light-dark(#e8f7f5,#14201f) 100%) fixed}
+html[data-bg=c] body::before{top:38%;left:-50%;right:-50%;bottom:-30%;transform:perspective(500px) rotateX(58deg);transform-origin:50% 0;
+ background:conic-gradient(rgba(17,163,157,.55) 25%,rgba(255,255,255,.55) 0 50%,rgba(17,163,157,.55) 0 75%,rgba(255,255,255,.55) 0) 0 0/120px 120px;
+ -webkit-mask:linear-gradient(180deg,transparent,#000 35%);mask:linear-gradient(180deg,transparent,#000 35%);animation:bgRoll 6s linear infinite}
+@keyframes bgRoll{to{background-position:0 240px}}
+@media (prefers-reduced-motion:reduce){html[data-bg] body::before{animation:none}}
+/* floating pieces layer */
+#bgFx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#bgFx img{position:absolute;left:var(--x);bottom:-160px;height:var(--sz);width:auto;opacity:.34;filter:saturate(.9) drop-shadow(0 6px 10px rgba(0,0,0,.12));animation:pcRise var(--d) linear var(--dl) infinite;will-change:transform}
+@keyframes pcRise{0%{transform:translate(0,0) rotate(var(--r))}25%{transform:translate(var(--sw),-30vh) rotate(calc(var(--r)*-1))}50%{transform:translate(0,-60vh) rotate(var(--r))}75%{transform:translate(calc(var(--sw)*-1),-90vh) rotate(calc(var(--r)*-1))}100%{transform:translate(0,-125vh) rotate(var(--r))}}
+html:not([data-bg]) #bgFx{display:none}
+@media (prefers-reduced-motion:reduce){#bgFx img{animation:none;bottom:auto;top:calc(var(--sz)*1.7)}}
 </style>
 </body>
 </html>
