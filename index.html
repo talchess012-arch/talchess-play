@@ -4678,7 +4678,7 @@ $('#anLoad').onclick=()=>{const m=anPgnIn($('#anPgn').value);$('#anMsg').textCon
 $('#anCopy').onclick=async()=>{const p=anPgnOut();$('#anPgn').value=p;try{await navigator.clipboard.writeText(p);$('#anMsg').textContent='ה-PGN הועתק.'}catch(e){$('#anMsg').textContent='ה-PGN מופיע בתיבה. אפשר להעתיק אותו משם.'}};
 $('#oAn').onclick=e=>{const p=e.target.closest('[data-p]');if(p&&AN.promo){const m=AN.promo;AN.promo=null;anPlay(m.from,m.to,p.dataset.p,true)}};
 bind($('#bAn'));
-annoInit($('#bAn'),{flip:()=>AN.flip,get:()=>AN.cur?AN.cur.sh:[],set:l=>{AN.cur.sh=l;anSave();anNavState()}});
+annoInit($('#bAn'),{flip:()=>AN.flip,get:()=>AN.cur?AN.cur.sh:[],set:l=>{AN.cur.sh=l;anSave();anNavState()},clearOnClick:true});
 ['#bPlay','#bPuz'].forEach(id=>{const el=$(id);el._sh=[];annoInit(el,{flip:()=>el._o&&el._o.flip,get:()=>el._sh,set:l=>el._sh=l,clearOnClick:true})});
 document.addEventListener('keydown',e=>{if(!$('#v-analysis').classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
  const k={ArrowLeft:'anPrev',ArrowRight:'anNext',ArrowUp:'anFirst',Home:'anFirst',ArrowDown:'anLast',End:'anLast'}[e.key];if(k){e.preventDefault();$('#'+k).click()}else if(e.key==='f'){$('#anFlip').click()}});
