@@ -3596,7 +3596,7 @@ function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#a
  const fin=()=>{if(!AC.live||AC.live.tok!==my)return;if(text.mood==='think')hostMood('think');else{HV.base='idle';if(HV.cur==='talk')hostClip('idle')}L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
  L.speaking=true;const v=lsnVoice(),say=speakable(text.html);
  const rec=text.key&&L.vo&&L.vo[text.key];
- if(rec&&!LV.muted){try{if(L.audio)L.audio.pause();const a=new Audio(rec);L.audio=a;a.onended=fin;a.onerror=()=>{L.t=setTimeout(fin,1800+say.length*62)};a.play().catch(()=>{L.t=setTimeout(fin,1800+say.length*62)})}catch(e){L.t=setTimeout(fin,1800)}return}
+ if(rec&&!LV.muted){try{if(L.audio)L.audio.pause();const a=new Audio();a.crossOrigin='anonymous';a.src=rec;L.audio=a;a.onended=fin;voiceGate(a,my,text.mood);a.onerror=()=>{L.t=setTimeout(fin,1800+say.length*62)};a.play().catch(()=>{L.t=setTimeout(fin,1800+say.length*62)})}catch(e){L.t=setTimeout(fin,1800)}return}
  if(text.silent){L.t=setTimeout(fin,1100);return}
  if(LV.muted||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
  try{speechSynthesis.cancel()}catch(e){}
@@ -3689,6 +3689,19 @@ async function voRecord(btn,path,after){
   Object.keys(VO).forEach(k=>delete VO[k]);after&&after()};
  document.querySelectorAll('.volist li').forEach(li=>li.classList.remove('recording'));const li=btn.closest('li');if(li)li.classList.add('recording');
  btn.textContent='⏹ סיום הקלטה';btn.classList.add('recnow');mr.start()}
+
+// the king talks only while the recorded voice is actually sounding, and rests in the pauses
+function voiceGate(a,my,mood){try{
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;LV.ctx=LV.ctx||new Ctx();const ctx=LV.ctx;if(ctx.state==='suspended')ctx.resume();
+ const src=ctx.createMediaElementSource(a),an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);an.connect(ctx.destination);
+ const buf=new Float32Array(an.fftSize);let lastVoice=0,talking=false,peak=.02;HV.base='idle';
+ const tick=()=>{if(!AC.live||AC.live.tok!==my||a.ended){return}
+  an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];const rms=Math.sqrt(sum/buf.length);
+  peak=Math.max(peak*.995,rms);const now=performance.now();if(rms>Math.max(.012,peak*.22))lastVoice=now;
+  const t=now-lastVoice<320;
+  if(t!==talking){talking=t;HV.base=t?'talk':'idle';if(HV.cur!=='wow'&&HV.cur!=='point')hostClip(HV.base)}
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick)}catch(e){HV.base='talk'}}
 
 /* ---------- Online play: two signed-in players, matched by clock and rating (Supabase: online_seek / online_move / online_action) ---------- */
 const ON={state:'lobby',tc:300,game:null,c:new Chess(),me:'w',sel:null,last:null,chan:null,poll:null,tick:null,seekT:null,me_r:null,busy:false,hist:null,view:null,flagSent:false};
