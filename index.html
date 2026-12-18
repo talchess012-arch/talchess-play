@@ -4152,8 +4152,9 @@ const ADV=[
 
 ADV.forEach(W=>W.levels.forEach((L,i)=>{if(!L.id)L.id=W.id+'-'+(i+1);L.n=i+1;L.w=W}));
 /* map: painted island background per world + pad positions (% of the image), wide and tall (phone) versions */
-const ADV_IMG={w1:'adv-w1'};
-const ADV_PADS=[[60.25,68.55,61.15,65.76],[50.88,63.67,51.21,61.72],[60.16,58.94,61.01,57.76],[50.88,54.39,51.21,53.80],[41.50,54.35,41.20,53.80],[42.24,49.46,41.96,49.53],[50.98,45.41,51.28,46.04],[60.16,49.80,60.73,49.73],[69.19,45.46,70.74,46.04],[60.11,41.11,61.08,42.31],[51.42,33.2,52.24,35.6]];
+const ADV_IMG={w1:'adv-w1',w2:'adv-w2',w3:'adv-w3',w4:'adv-w4',w5:'adv-w5',w6:'adv-w6'};
+const ADV_PADSW={};ADV_PADSW.w2=[[60.35,68.07,61.78,61.58],[50.88,63.13,51.0,58.43],[60.25,58.4,61.67,55.4],[51.03,53.81,51.17,52.46],[41.7,53.66,40.56,52.36],[42.33,48.73,41.28,49.21],[51.03,44.73,51.17,46.65],[60.25,49.12,61.67,49.46],[69.19,44.78,71.83,46.68],[60.16,40.43,61.56,43.9],[52.98,31.98,53.39,38.49]];['w3','w4','w5','w6'].forEach(w=>ADV_PADSW[w]=ADV_PADSW.w2);let ADV_PADS;
+const ADV_PADS1=[[60.25,68.55,61.15,65.76],[50.88,63.67,51.21,61.72],[60.16,58.94,61.01,57.76],[50.88,54.39,51.21,53.80],[41.50,54.35,41.20,53.80],[42.24,49.46,41.96,49.53],[50.98,45.41,51.28,46.04],[60.16,49.80,60.73,49.73],[69.19,45.46,70.74,46.04],[60.11,41.11,61.08,42.31],[51.42,33.2,52.24,35.6]];
 /* carved-wood figurines (separate image files); the drawn character is the fallback if a file is missing */
 const AFIG={pawn:'pawn-w',rook:'rook-w',bishop:'bishop-w',knight:'knight-w',queen:'queen-w',king:'king-w',bcap:'pawn-b',drook:'rook-b',dbishop:'bishop-b',dknight:'knight-b',dqueen:'queen-b',bknight:'knight-b'};
 const PFIG={P:'pawn-w',R:'rook-w',B:'bishop-w',N:'knight-w',Q:'queen-w',K:'king-w',p:'pawn-b',r:'rook-b',b:'bishop-b',n:'knight-b',q:'queen-b',k:'king-b'};
@@ -4247,6 +4248,7 @@ function renderAdvMap(){
  $('#advStars').textContent=`${worldStars(W)} / ${Ls.length*3}`;
  $('#advCrown').innerHTML=Array.from({length:6},(_,i)=>`<span class="${i<saved.adv.crown?'got':''}"></span>`).join('');
  {const im=ADV_IMG[W.id]||'adv-w1';const mw=$('#advMapW');if(!mw.src.endsWith(im+'.jpg'))mw.src=im+'.jpg';$('#advMapTSrc').srcset=im+'-tall.jpg';$('#advMap').dataset.w=ADV_IMG[W.id]?'':W.id}
+ ADV_PADS=ADV_PADSW[W.id]||ADV_PADS1;
  $('#advNodes').innerHTML=Ls.map((L,i)=>{const P=ADV_PADS[Math.min(i,ADV_PADS.length-1)],st=saved.adv.s[L.id]||0,open=advUnlocked(W,i);
   const cls=L.boss?'boss':st?'done':open?'open':'locked';
   const stars=st?`<span class="nstars">${[0,1,2].map(k=>starSvg(k<st,16)).join('')}</span>`:'';
