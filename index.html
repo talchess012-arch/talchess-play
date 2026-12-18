@@ -498,9 +498,10 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
  </section>
  <section class="view" id="v-play" aria-label="משחק נגד המחשב">
   <div class="wrap">
-   <div class="bar"><span class="dot" id="oppDot"></span><span class="who" id="oppName">המחשב</span><span class="lvl" id="oppLvl">מתקדמים</span><span class="caps" id="capTop"></span></div>
+   <div class="bar oppbar"><img class="botav" id="oppAv" alt="" hidden><span class="dot" id="oppDot"></span><span class="who" id="oppName">המחשב</span><span class="lvl" id="oppLvl">מתקדמים</span><span class="caps" id="capTop"></span></div>
    <div class="board" id="bPlay"></div>
    <div class="bar"><span class="dot" id="meDot"></span><span class="who" id="meName">אני</span><span class="lvl" id="meRate"></span><span class="caps" id="capBot"></span></div>
+   <div class="botsay" id="botSay" hidden></div>
    <div class="over" id="oPlay" hidden></div>
   </div>
   <div class="panel">
@@ -508,8 +509,8 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
    <p class="small" id="pCtx"></p>
    <div class="say" id="sPlay" aria-live="polite"></div>
    <div id="quickOpts">
-   <h2>רמת קושי</h2>
-   <div class="seg" id="lvl"><button class="btn" data-l="1">מתחילים</button><button class="btn on" data-l="2">מתקדמים</button><button class="btn" data-l="3">אלופים</button></div>
+   <h2>בוחרים יריב</h2>
+   <div class="botgrid" id="botGrid"></div>
    <h2>אני משחק עם</h2>
    <div class="seg" id="side"><button class="btn on" data-c="w">הלבנים</button><button class="btn" data-c="b">השחורים</button></div>
    </div>
@@ -518,7 +519,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
    <div class="moves" id="mList"></div>
    <h2>צבע הלוח</h2>
    <div class="seg" id="themes"></div>
-   <div class="soon"><b>בקרוב:</b> משחק נגד חברים מהחוג ומהכיתה, וטורנירים שבועיים של טל-שחמט.</div>
+   <p class="sfcredit">המחשב משחק עם מנוע <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish</a> (קוד פתוח, <a href="stockfish-COPYING.txt" target="_blank">רישיון GPLv3</a>). הדירוגים משוערים.</p>
   </div>
  </section>
 
@@ -2572,12 +2573,49 @@ function rate(kind,oppR,oppRd,score){const key=kind==='g'?'gr':'pr',old=saved[ke
 const dTxt=d=>`<span class="dl ${d>=0?'up':'down'}">${d>=0?'+':'−'}${Math.abs(d)}</span>`;
 
 /* ---------- bots ---------- */
-const QUICK={1:{id:'q1',name:'המחשב',lv:'מתחילים',r:700,rand:.55,d:1,av:6},2:{id:'q2',name:'המחשב',lv:'מתקדמים',r:1100,rand:.08,d:2,av:1},3:{id:'q3',name:'המחשב',lv:'אלופים',r:1400,rand:0,d:3,av:2}};
-const BOTS=[{id:'b0',name:'פיפי החייל',r:600,rand:.75,d:1,av:11},{id:'b1',name:'ניצן הפרש',r:850,rand:.45,d:1,av:6},{id:'b2',name:'רוני הרץ',r:1050,rand:.2,d:2,av:4},{id:'b3',name:'צביקה הצריח',r:1250,rand:.05,d:2,av:3},{id:'b4',name:'מלכת הלוח',r:1450,rand:0,d:3,av:1}];
+/* twelve bots, each with a portrait; e = how the engine plays: {d,k,T,b} = depth, choices, looseness, blunder rate; {elo,mt} = Stockfish's own strength limit */
+const BOT12=[{"id":"k1","name":"פיפי החייל","r":400,"img":"bot-01.webp","hi":"היי! אני פיפי. אני עוד לומד איך הכלים זזים 😊","e":{"d":1,"k":8,"T":250,"b":0.35}},{"id":"k2","name":"ניצן הפרש","r":600,"img":"bot-02.webp","hi":"אני קופץ בצורת ר! נראה אם תצליחו לתפוס אותי.","e":{"d":1,"k":8,"T":200,"b":0.25}},{"id":"k3","name":"פרופסור רוני","r":800,"img":"bot-03.webp","hi":"שלום! אני אוהב אלכסונים ארוכים.","e":{"d":2,"k":8,"T":150,"b":0.2}},{"id":"k4","name":"צביקה הצריח","r":1000,"img":"bot-04.webp","hi":"אני חזק בקווים ישרים. בהצלחה!","e":{"d":3,"k":8,"T":90,"b":0.15,"top":1}},{"id":"k5","name":"מלכת הלוח","r":1200,"img":"bot-05.webp","hi":"המלכה מוכנה למשחק. שמרו על הכלים שלכם!","e":{"d":4,"k":8,"T":80,"b":0.2,"top":1}},{"id":"k6","name":"המלך אבנר","r":1400,"img":"bot-06.webp","hi":"ברוכים הבאים לטירה שלי. נראה מה למדתם.","e":{"d":5,"k":8,"T":60,"b":0.15,"top":1}},{"id":"k7","name":"גיל השומר","r":1600,"img":"bot-07.webp","hi":"אני חייל קטן, אבל לא מוותר על אף משבצת.","e":{"elo":1600,"mt":900}},{"id":"k8","name":"האביר השחור","r":1800,"img":"bot-08.webp","hi":"מזלגות הן ההתמחות שלי. היזהרו!","e":{"elo":1800,"mt":900}},{"id":"k9","name":"הבישוף הערמומי","r":2000,"img":"bot-09.webp","hi":"הכנתי לכם מלכודת קטנה…","e":{"elo":2000,"mt":1000}},{"id":"k10","name":"המבצר","r":2200,"img":"bot-10.webp","hi":"קשה מאוד לפרוץ אותי. מוכנים?","e":{"elo":2200,"mt":1000}},{"id":"k11","name":"המלכה השחורה","r":2400,"img":"bot-11.webp","hi":"רק אלופים אמיתיים מנצחים אותי.","e":{"elo":2400,"mt":1100}},{"id":"k12","name":"המלך האגדי","r":2700,"img":"bot-12.webp","hi":"אני הבוס האחרון. בהצלחה… תצטרכו אותה.","e":{"elo":2700,"mt":1200}}];
+const botImg=b=>b.img||'';
+function curBot(){return BOT12.find(b=>b.id===saved.botId)||BOT12.reduce((a,b)=>Math.abs(b.r-saved.gr.r-100)<Math.abs(a.r-saved.gr.r-100)?b:a)}
+function cfgFor(r){return BOT12.reduce((a,b)=>Math.abs(b.r-r)<Math.abs(a.r-r)?b:a).e}
+/* ---------- Stockfish in a web worker (falls back to the small engine above if it cannot load) ---------- */
+const SF={w:null,st:0,p:null,cb:null,lines:{}};
+function sfBoot(){if(SF.st===-1)return Promise.resolve(false);if(SF.p)return SF.p;SF.st=1;
+ SF.p=new Promise(res=>{try{const w=new Worker('stockfish-19-lite-single.js');SF.w=w;const to=setTimeout(()=>{sfKill();SF.st=-1;res(false)},20000);
+  w.onmessage=e=>{const l=String(e.data);if(SF.st===1){if(l==='readyok'){SF.st=2;clearTimeout(to);res(true)}return}sfLine(l)};
+  w.onerror=()=>{clearTimeout(to);const f=SF.cb;SF.cb=null;sfKill();SF.st=-1;res(false);if(f)f(null)};
+  w.postMessage('uci');w.postMessage('setoption name Hash value 16');w.postMessage('isready')}catch(e){SF.st=-1;res(false)}});return SF.p}
+function sfKill(){try{SF.w&&SF.w.terminate()}catch(e){}SF.w=null;SF.p=null;SF.st=0}
+function sfLine(l){if(!SF.cb)return;
+ if(l.startsWith('info')&&l.includes(' pv ')){const mp=+((l.match(/multipv (\d+)/)||[0,1])[1]),s=l.match(/score (cp|mate) (-?\d+)/);if(s)SF.lines[mp]={cp:s[1]==='cp'?+s[2]:null,mate:s[1]==='mate'?+s[2]:null,mv:l.split(' pv ')[1].split(' ')[0]}}
+ else if(l.startsWith('bestmove')){const f=SF.cb;SF.cb=null;f({best:l.split(' ')[1],lines:Object.keys(SF.lines).sort((a,b)=>a-b).map(k=>SF.lines[k])})}}
+let sfQ=Promise.resolve();
+function sfGo(fen,o){const run=()=>new Promise(res=>{sfBoot().then(ok=>{if(!ok||!SF.w)return res(null);SF.lines={};let done=false;
+  const t=setTimeout(()=>{if(done)return;done=true;SF.cb=null;sfKill();res(null)},(o.mt||1500)+9000);
+  SF.cb=r=>{if(done)return;done=true;clearTimeout(t);res(r)};const w=SF.w;
+  w.postMessage('setoption name UCI_LimitStrength value '+(o.elo?'true':'false'));if(o.elo)w.postMessage('setoption name UCI_Elo value '+o.elo);
+  w.postMessage('setoption name MultiPV value '+(o.k||1));w.postMessage('position fen '+fen);w.postMessage(o.d?'go depth '+o.d:'go movetime '+(o.mt||800))})});
+ const p=sfQ.then(run);sfQ=p.catch(()=>{});return p}
+const sfScore=l=>l.mate!=null?(l.mate>0?100000-l.mate*100:-100000-l.mate*100):l.cp;
+function sfPick(lines,T){const b=sfScore(lines[0]),w=lines.map(l=>Math.exp(Math.max(-30,(Math.min(sfScore(l),b)-b)/T)));let s=w.reduce((a,x)=>a+x,0)*Math.random();for(let i=0;i<lines.length;i++){s-=w[i];if(s<=0)return lines[i].mv}return lines[0].mv}
+async function botThink(c,bot){const e=bot.e||cfgFor(bot.r),legal=c.moves({verbose:true});let u=null;
+ if(e.elo){const r=await sfGo(c.fen(),{elo:e.elo,mt:e.mt});u=r&&r.best}
+ else{const slip=e.b&&Math.random()<e.b; // a slip: any legal move for the youngest bots, one of the engine's top choices for the others
+  if(slip&&!e.top&&(bot.r<600||c.history().length>=6))return legal[Math.floor(Math.random()*legal.length)];
+  const r=await sfGo(c.fen(),{d:e.d,k:Math.min(e.k||8,legal.length)});if(r&&r.lines.length)u=slip&&e.top?r.lines[Math.floor(Math.random()*r.lines.length)].mv:sfPick(r.lines,e.T)}
+ const m=u&&legal.find(m=>m.from===u.slice(0,2)&&m.to===u.slice(2,4)&&(!u[4]||m.promotion===u[4]));
+ return m||botMove(c,{rand:e.b||0,d:3})}
+/* bot chat */
+const BOTTALK={cap:['הופ! לקחתי לך כלי.','תפסתי!','זה היה שלי עכשיו 😉','שימו לב לכלים שלכם!'],lost:['אוי! לא ראיתי את זה.','אאוץ׳...','מהלך יפה!','וואו, לא ציפיתי.'],chk:['שח!','שח! מה עושים עכשיו?'],win:['ניצחתי! רוצים עוד משחק?','הפעם זה שלי. נסו שוב!'],lose:['כל הכבוד! ניצחת אותי.','איזה משחק! הגיע לך.'],draw:['תיקו! משחק צמוד.']};
+let botSayT=0;function botSay(t,ms){const el=$('#botSay');if(!el)return;if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');clearTimeout(botSayT);botSayT=setTimeout(()=>el.hidden=true,ms||3200);const a=$('#oppAv');if(a){a.classList.remove('hop');void a.offsetWidth;a.classList.add('hop')}}
+const pickT=a=>a[Math.floor(Math.random()*a.length)];
+function renderBotGrid(){const g=$('#botGrid');if(!g)return;const cur=G.mode==='quick'?G.bot:curBot(),rec=BOT12.reduce((a,b)=>Math.abs(b.r-saved.gr.r-100)<Math.abs(a.r-saved.gr.r-100)?b:a);
+ g.innerHTML=BOT12.map(b=>`<button class="bcard${b.id===cur.id?' on':''}" data-b="${b.id}" title="${b.name} · ${b.r}"><img src="${botImg(b)}" alt="" loading="lazy"><b>${b.name}</b><small>${b.r}</small>${b.id===rec.id?'<em>מתאים לך</em>':''}</button>`).join('')}
+const BOTS=[{id:'b0',name:'פיפי החייל',r:600,rand:.75,d:1,av:11,img:'bot-01.webp'},{id:'b1',name:'ניצן הפרש',r:850,rand:.45,d:1,av:6,img:'bot-02.webp'},{id:'b2',name:'רוני הרץ',r:1050,rand:.2,d:2,av:4,img:'bot-03.webp'},{id:'b3',name:'צביקה הצריח',r:1250,rand:.05,d:2,av:3,img:'bot-04.webp'},{id:'b4',name:'מלכת הלוח',r:1450,rand:0,d:3,av:1,img:'bot-05.webp'}];
 const botById=id=>BOTS.find(b=>b.id===id);
 
 /* ---------- play ---------- */
-const G={pre:null,psel:null,c:new Chess(),me:'w',lvl:2,bot:QUICK[2],mode:'quick',sel:null,last:null,busy:false,hint:null,done:false,promo:null,delta:null,result:null};
+const G={pre:null,psel:null,c:new Chess(),me:'w',lvl:2,bot:curBot(),mode:'quick',sel:null,last:null,busy:false,hint:null,done:false,promo:null,delta:null,result:null};
 function caps(c){const out={w:[],b:[]};for(const m of c.history({verbose:true}))if(m.captured)out[m.color].push(m.captured);return out}
 function capHtml(list,adv){return list.sort((a,b)=>PTS[a]-PTS[b]).map(t=>`<i class="pc ${list.col}${t}"></i>`).join('')+(adv>0?`<em>+${adv}</em>`:'')}
 function bars(){
@@ -2585,7 +2623,7 @@ function bars(){
  k[G.me].col=opp;k[opp].col=G.me;
  $('#capBot').innerHTML=capHtml(k[G.me],diff);$('#capTop').innerHTML=capHtml(k[opp],-diff);
  $('#meDot').className='dot '+G.me;$('#oppDot').className='dot '+opp;
- $('#oppName').textContent=G.bot.name;$('#oppLvl').textContent=(G.bot.lv?G.bot.lv+' · ':'')+G.bot.r;
+ $('#oppName').textContent=G.bot.name;{const a=$('#oppAv'),im=botImg(G.bot);a.hidden=!im;if(im&&a.getAttribute('src')!==im)a.src=im}if(G.mode==='quick')renderBotGrid();$('#oppLvl').textContent=(G.bot.lv?G.bot.lv+' · ':'')+G.bot.r;
  $('#meName').textContent=saved.name||'אני';$('#meRate').textContent=rTxt(saved.gr);
  const ar=G.mode==='arena';$('#quickOpts').hidden=ar;$('#undo').hidden=ar;$('#hintP').hidden=ar;$('#newG').hidden=ar&&!G.done;
  $('#pH').textContent=ar?'משחק בטורניר':'משחק נגד המחשב';$('#pCtx').textContent=ar&&saved.arena?`סבב ${saved.arena.round+1} מתוך 5 · נגד ${G.bot.name}`:'משחק מדורג: כל ניצחון מעלה את הדירוג שלך, והפסד מוריד.';
@@ -2595,6 +2633,7 @@ function finish(score,why){
  G.delta=rate('g',G.bot.r,60,score);
  if(score===1){saved.wins++;save();setTimeout(()=>fxConfetti(),250)}
  if(G.mode==='arena')arenaRecord(score);
+ else setTimeout(()=>botSay(pickT(score===1?BOTTALK.lose:score===0?(why==='resign'?BOTTALK.win:BOTTALK.win):BOTTALK.draw),4500),400);
  stars();
 }
 function overlay(){
@@ -2622,7 +2661,7 @@ function renderPlay(anim){
  draw($('#bPlay'),{get:s=>c.get(s),flip:G.me==='b',sel:G.sel,targets:G.sel?c.moves({square:G.sel,verbose:true}):[],last:G.last,check:c.in_check()?kingSq(c,c.turn()):null,hint:G.hint,anim,
   pre:G.pre,psel:G.psel,ptargets:G.psel?preTargets(G.psel):[],
   canDrag:sq=>!G.promo&&!G.done&&(c.get(sq)||{}).color===G.me&&(c.turn()===G.me&&!G.busy||G.busy),click:playClick,drop:playDrop});
- playState();bars();overlay();
+ playState();bars();overlay();sfBoot();
 }
 function preTargets(sq){return preTargetsFor(G.c,G.me,sq)}
 function preTargetsFor(C,me,sq){try{const f=C.fen().split(' ');f[1]=me;f[3]='-';const t=new Chess();if(!t.load(f.join(' ')))return [];
@@ -2630,12 +2669,14 @@ function preTargetsFor(C,me,sq){try{const f=C.fen().split(' ');f[1]=me;f[3]='-';
  // also allow capturing squares a pawn could take next move, and squares currently occupied by own pieces that may be recaptured
  const p=C.get(sq);if(p&&p.type==='p'){const fi=FILES.indexOf(sq[0]),r=+sq[1],dr=me==='w'?1:-1;[fi-1,fi+1].forEach(x=>{if(x>=0&&x<8){const s=FILES[x]+(r+dr);if(!own.includes(s))own.push(s)}})}
  return own}catch(e){return []}}
-function prePlay(){const pm=G.pre;G.pre=null;G.psel=null;if(!pm||G.done||G.c.turn()!==G.me)return renderPlay();
+function prePlay(){const pm=G.pre,ps=G.psel;G.pre=null;G.psel=null;
+ if(!pm&&ps&&!G.done&&G.c.turn()===G.me&&(G.c.get(ps)||{}).color===G.me&&G.c.moves({square:ps}).length)G.sel=ps; // a piece picked while the computer thought stays picked
+ if(!pm||G.done||G.c.turn()!==G.me)return renderPlay();
  if(!G.c.moves({square:pm.from,verbose:true}).some(x=>x.to===pm.to))return renderPlay();
  if(isPromo(G.c,pm.from,pm.to))return doMove(pm.from,pm.to,'q',true);doMove(pm.from,pm.to,'q',true)}
 function doMove(from,to,promo,animate){
  const m=G.c.move({from,to,promotion:promo||'q'});if(!m)return renderPlay();
- G.last=m;G.sel=G.hint=null;snd(!!m.captured);renderPlay(animate?{from,to}:null);aiTurn();
+ G.last=m;G.sel=G.hint=null;snd(!!m.captured);renderPlay(animate?{from,to}:null);if(G.mode==='quick'&&!G.done&&m.captured&&PTS[m.captured]>=3&&Math.random()<.7)setTimeout(()=>botSay(pickT(BOTTALK.lost)),250);aiTurn();
 }
 function tryMove(from,to,animate){
  if(!G.c.moves({square:from,verbose:true}).some(x=>x.to===to))return false;
@@ -2645,7 +2686,11 @@ function tryMove(from,to,animate){
 function aiTurn(){
  if(G.done||G.c.game_over()||G.c.turn()===G.me)return;
  G.busy=true;playState();const game=G.c;
- setTimeout(()=>{if(game!==G.c)return;const mv=G.c.move(botMove(G.c,G.bot));G.busy=false;G.last=mv;snd(!!mv.captured);renderPlay({from:mv.from,to:mv.to});if(G.pre)setTimeout(prePlay,120)},450);
+ const fen=game.fen(),t0=Date.now(),bot=G.bot;
+ botThink(game,bot).then(m=>{setTimeout(()=>{if(game!==G.c||G.bot!==bot)return;if(game.fen()!==fen||G.done){G.busy=false;playState();return}
+  const mv=G.c.move(m);G.busy=false;if(!mv)return renderPlay();G.last=mv;snd(!!mv.captured);renderPlay({from:mv.from,to:mv.to});
+  if(G.mode==='quick'&&!G.done){if(mv.captured&&PTS[mv.captured]>=3)botSay(pickT(BOTTALK.cap));else if(G.c.in_check()&&Math.random()<.35)botSay(pickT(BOTTALK.chk))}
+  if(G.pre)setTimeout(prePlay,120)},Math.max(0,(bot.wait||550)-(Date.now()-t0)))});
 }
 function playClick(sq){
  const c=G.c;if(G.promo||G.done)return;
@@ -2657,13 +2702,15 @@ function playClick(sq){
  const p=c.get(sq);G.sel=p&&p.color===G.me&&G.sel!==sq?sq:null;G.hint=null;renderPlay();
 }
 function playDrop(from,to){if(G.busy||G.c.turn()!==G.me){if(preTargets(from).includes(to)){G.pre={from,to};G.psel=null}renderPlay();return}if(!tryMove(from,to,false)){G.sel=null;renderPlay()}}
-function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=QUICK[G.lvl];G.c=new Chess();G.pre=G.psel=null;G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
+function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=curBot();botSay('');setTimeout(()=>botSay(G.bot.hi,3600),300);G.c=new Chess();G.pre=G.psel=null;G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
 function startGame(bot,color,mode){G.mode=mode;G.bot=bot;G.me=color;G.c=new Chess();G.pre=G.psel=null;G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
 $('#newG').onclick=newGame;
 $('#resign').onclick=()=>{if(G.done)return;if($('#resign').dataset.sure!=='1'){$('#resign').dataset.sure='1';$('#resign').textContent='בטוח? לחצו שוב';setTimeout(()=>{$('#resign').dataset.sure='';$('#resign').textContent='כניעה'},3000);return}$('#resign').dataset.sure='';$('#resign').textContent='כניעה';finish(0,'resign');renderPlay()};
-$('#undo').onclick=()=>{if(G.done)return;G.pre=G.psel=null;G.c.undo();if(G.c.turn()!==G.me)G.c.undo();G.sel=G.hint=null;const h=G.c.history({verbose:true});G.last=h[h.length-1]||null;renderPlay()};
-$('#hintP').onclick=()=>{const m=best(G.c,2);G.sel=m.from;G.hint=m.to;renderPlay()};
-$('#lvl').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;G.lvl=+b.dataset.l;$$('#lvl .btn').forEach(x=>x.classList.toggle('on',x===b));newGame()};
+$('#undo').onclick=()=>{if(G.done||G.busy)return;G.pre=G.psel=null;G.c.undo();if(G.c.turn()!==G.me)G.c.undo();G.sel=G.hint=null;const h=G.c.history({verbose:true});G.last=h[h.length-1]||null;renderPlay()};
+$('#hintP').onclick=async()=>{if(G.done||G.busy||G.c.turn()!==G.me)return;const c=G.c,fen=c.fen(),bt=$('#hintP');bt.disabled=true;let m=null;
+ const r=await sfGo(fen,{d:12,k:1});bt.disabled=false;if(c!==G.c||c.fen()!==fen)return;const u=r&&r.best;
+ m=u&&c.moves({verbose:true}).find(x=>x.from===u.slice(0,2)&&x.to===u.slice(2,4));if(!m)m=best(c,2);G.sel=m.from;G.hint=m.to;renderPlay()};
+$('#botGrid').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;if(G.mode==='arena'&&!G.done)return;saved.botId=b.dataset.b;save();newGame();if(innerWidth<=900)$('#bPlay').scrollIntoView({behavior:'smooth',block:'center'})};
 $('#side').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;G.me=b.dataset.c;$$('#side .btn').forEach(x=>x.classList.toggle('on',x===b));newGame()};
 
 /* ---------- tournament ---------- */
@@ -2759,6 +2806,7 @@ function reply(){P.lock=true;P.replying=true;P.pre=P.psel=null;say('היריב �
   else if(p.cat==='m2'||p.cat==='m3'){const rs=c.moves({verbose:true});r=rs.find(x=>{c.move(x);const m=mates(c).length===1;c.undo();return m})||rs[0]}else r=best(c,2);
   const mv=c.move(r);P.hist.push(mv.from+mv.to);P.last=mv;snd(!!mv.captured);P.step++;P.lock=false;
   if(p.grab&&!c.moves({verbose:true}).some(m=>m.captured&&p.grab.includes(m.captured))){solved('מהלך מצוין! היריב הציל את הכלי הפעם, אבל מצאתם את הרעיון.');renderPuz({from:mv.from,to:mv.to});return}
+  if(!P.pre&&P.psel){const ps=P.psel;P.psel=null;if((c.get(ps)||{}).color===P.side&&c.moves({square:ps}).length)P.sel=ps}
   say(p.cat==='m3'&&P.step===1?`היריב שיחק ${mv.san}. עוד שני מהלכים למט!`:p.cat==='m2'||p.cat==='m3'?`היריב שיחק ${mv.san}. עכשיו — מט!`:`היריב שיחק ${mv.san}. עכשיו קחו את הפרס!`);renderPuz({from:mv.from,to:mv.to});
   if(P.pre){const pm=P.pre;P.pre=P.psel=null;setTimeout(()=>{if(!P.lock&&P.c.moves({square:pm.from,verbose:true}).some(x=>x.to===pm.to))puzMove(pm.from,pm.to,true);else renderPuz()},150)}},650)}
 function puzMove(from,to,animate){
@@ -3510,7 +3558,8 @@ function pzShow(anim){const ch=acadChapter(),Z=AC.pz,p=ch.puzzles[Z.i],c=Z.c,don
   click:pzClick,drop:(f,t)=>pzTry(f,t),canDrag:sq=>Z.state==='solve'&&c.turn()===Z.side&&(c.get(sq)||{}).color===Z.side});
  const ar=Z.state==='solve'&&Z.hint>=2&&want?[want.slice(0,4)+'g']:[];acadArrows(ar,hintSq?[hintSq+'y']:[]);
  $('#acMoves').innerHTML='';}
-function pzClick(sq){const Z=AC.pz,c=Z.c;if(Z.state!=='solve'||c.turn()!==Z.side)return;
+function pzClick(sq){const Z=AC.pz,c=Z.c;if(Z.state!=='solve')return;
+ if(c.turn()!==Z.side){const p=c.get(sq);Z.psel=p&&p.color===Z.side&&Z.psel!==sq?sq:null;const el=$('#bAcad');el.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));if(Z.psel){const q=el.querySelector(`[data-sq="${sq}"]`);if(q)q.classList.add('psel')}return}
  if(AC.sel&&AC.sel!==sq&&c.moves({square:AC.sel,verbose:true}).some(m=>m.to===sq)){const f=AC.sel;AC.sel=null;return pzTry(f,sq)}
  const p=c.get(sq);AC.sel=p&&p.color===Z.side&&AC.sel!==sq?sq:null;pzShow()}
 function pzTry(from,to,pp){const Z=AC.pz,c=Z.c,p=acadChapter().puzzles[Z.i];if(Z.state!=='solve')return;
@@ -3521,7 +3570,7 @@ function pzTry(from,to,pp){const Z=AC.pz,c=Z.c,p=acadChapter().puzzles[Z.i];if(Z
  if((m.from+m.to===want.slice(0,4)&&(!m.promotion||m.promotion===(want[4]||'q')))||test.in_checkmate()){
   c.move(m);Z.last={from:m.from,to:m.to};Z.k++;snd(!!m.captured);Z.msg='';
   if(Z.k>=p.l.length||test.in_checkmate()){return pzDone({from:m.from,to:m.to})}
-  pzShow({from:m.from,to:m.to});setTimeout(()=>{if(AC.pz!==Z)return;const r=p.l[Z.k];const mm=c.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||'q'});Z.k++;Z.last={from:mm.from,to:mm.to};snd(!!mm.captured);Z.msg='נכון! עכשיו המהלך הבא.';pzShow({from:mm.from,to:mm.to})},600);return}
+  pzShow({from:m.from,to:m.to});setTimeout(()=>{if(AC.pz!==Z)return;const r=p.l[Z.k];const mm=c.move({from:r.slice(0,2),to:r.slice(2,4),promotion:r[4]||'q'});Z.k++;Z.last={from:mm.from,to:mm.to};snd(!!mm.captured);Z.msg='נכון! עכשיו המהלך הבא.';if(Z.psel&&(c.get(Z.psel)||{}).color===Z.side&&c.moves({square:Z.psel}).length)AC.sel=Z.psel;Z.psel=null;pzShow({from:mm.from,to:mm.to})},600);return}
  snd(false);Z.miss=true;Z.state='bad';Z.msg=`<bdi dir="ltr">${figSan(m.san)}</bdi> לא עובד כאן. נסו שוב!`;pzShow();setTimeout(()=>{if(AC.pz===Z&&Z.state==='bad'){Z.state='solve';pzShow()}},1100)}
 function pzDone(anim){const Z=AC.pz,done=pzProg();Z.state='done';
  if(!Z.miss&&!done.includes(Z.i)){done.push(Z.i);save();const pr=acadProg(AC.course.id);pr.asks=(pr.asks||0)+1;save()}
@@ -4754,6 +4803,26 @@ img.cg{max-width:100%}
 .pres{background:#fff;border-radius:14px;padding:9px 12px;border:1px solid #dcfce7;display:flex;flex-direction:column;gap:1px}
 .pres b{font-size:16px}.pres span{color:#15803d;font-weight:600;font-size:14px}.pres small{opacity:.65;font-size:12.5px}
 .seen-now{color:#15803d;font-weight:700;white-space:nowrap}
+/* ---------- bots (play vs computer) ---------- */
+.oppbar .botav{width:46px;height:46px;border-radius:13px;object-fit:cover;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18),0 0 0 2px var(--card);margin-inline-end:-2px}
+.oppbar .botav:not([hidden])+.dot{display:none}
+.botav.hop{animation:bhop .55s ease}
+@keyframes bhop{0%,100%{transform:none}30%{transform:translateY(-6px) rotate(-4deg)}60%{transform:translateY(0) rotate(3deg)}}
+.botsay{position:absolute;top:56px;right:4px;z-index:6;direction:rtl;max-width:min(78%,320px);background:#fff;color:#231c17;font-weight:600;font-size:15px;line-height:1.35;padding:9px 13px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
+.botsay::before{content:"";position:absolute;top:-8px;right:16px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.botsay.pop{animation:bsay .28s cubic-bezier(.3,1.6,.6,1)}
+@keyframes bsay{from{opacity:0;transform:translateY(-6px) scale(.85)}to{opacity:1;transform:none}}
+.botgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.bcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px 7px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:inherit;transition:transform .12s,border-color .12s}
+.bcard:hover{transform:translateY(-2px)}
+.bcard img{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;margin-bottom:3px;background:var(--line)}
+.bcard b{font-size:12.5px;line-height:1.15;text-align:center}
+.bcard small{font-size:12.5px;color:var(--soft);font-weight:700}
+.bcard.on{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.bcard em{position:absolute;top:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:10.5px;font-weight:700;background:#16a34a;color:#fff;border-radius:9px;padding:1px 7px}
+.sfcredit{font-size:12px;color:var(--soft);margin-top:14px}
+.sfcredit a{color:inherit}
+@media (prefers-reduced-motion:reduce){.botav.hop,.botsay.pop{animation:none}}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
