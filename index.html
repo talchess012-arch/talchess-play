@@ -2985,7 +2985,7 @@ function fxBurst(board,sq,opt={}){
 // compares the new position with the previous one: a piece replaced by an enemy piece = capture; a new check = red ring
 function fxDiff(el,o){
  const now={};for(const sq of el.querySelectorAll('[data-sq]')){const i=sq.querySelector('.pc');now[sq.dataset.sq]=i?i.className.replace(/.*pc /,'').slice(0,2):''}
- const prev=el._pm;el._pm=now;if(!prev||el.closest('.heroboard,.daily'))return;
+ const prev=el._pm;el._pm=now;if(!prev||el.closest('.heroboard,.daily')||el.id==='bAn')return; // the analysis board stays still
  const ch=Object.keys(now).filter(k=>now[k]!==prev[k]);if(!ch.length||ch.length>4)return;
  const cap=ch.find(k=>prev[k]&&now[k]&&prev[k][0]!==now[k][0]);
  if(cap){requestAnimationFrame(()=>{fxBurst(el,cap,{n:12,colors:prev[cap][0]==='w'?['#fff','#f4ead8','#d9c7a3']:['#231c17','#4a3a2e','#7a6555']});el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')})}
@@ -4591,7 +4591,9 @@ function anPgnIn(txt){txt=String(txt||'').replace(/\r/g,'').trim();if(!txt)retur
   prev=n;cur=n;cnt++}
  AN.cur=AN.root;anSave();anRender();return cnt?'':'לא מצאתי מהלכים בטקסט.'}
 function anSave(){try{localStorage.setItem('tc_an',JSON.stringify({p:anPgnOut(),h:AN.hdr,f:AN.flip}))}catch(e){}}
-function anEnter(){if(!AN.root){let d=null;try{d=JSON.parse(localStorage.getItem('tc_an')||'null')}catch(e){}if(d&&d.p){anPgnIn(d.p);AN.hdr=d.h||'';AN.flip=!!d.f}else anReset()}anRender()}
+function anNavPlace(){const n=$('.annav');if(innerWidth>900){const e=$('.anpanel .eng');if(e.nextElementSibling!==n)e.after(n)}else if(n.parentElement!==$('.anwrap'))$('.anwrap').append(n)}
+addEventListener('resize',()=>{if(AN.root)anNavPlace()});
+function anEnter(){anNavPlace();if(!AN.root){let d=null;try{d=JSON.parse(localStorage.getItem('tc_an')||'null')}catch(e){}if(d&&d.p){anPgnIn(d.p);AN.hdr=d.h||'';AN.flip=!!d.f}else anReset()}anRender()}
 function anFromGame(c,flip){anPgnIn(c.pgn());let n=AN.root;while(n.kids.length)n=n.kids[0];AN.cur=n;AN.flip=!!flip;AN.hdr='';anSave();location.hash='#analysis'}
 /* a second Stockfish worker that thinks without a time limit about the position on the board */
 const AE={w:null,st:0,run:false,stop:false,pend:null,fen:null,lines:[],depth:0,t:0,on:true};
@@ -4990,6 +4992,37 @@ img.cg{max-width:100%}
 @media(max-width:900px){.evbar{width:14px}.annav{padding-inline-start:24px}.annav .btn{min-width:0;flex:1}}
 .mtree .mp{white-space:nowrap}
 .answ input{flex:none;margin:0}.answ span{white-space:nowrap}
+/* analysis: a bigger board, a slimmer panel, and nothing that changes size while the engine thinks */
+html:has(#v-analysis.on){scrollbar-gutter:stable}
+#v-analysis{--panel:clamp(270px,23vw,340px);--bsz:min(calc(100svh - var(--hdr) - 78px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),1040px)}
+#v-analysis .annav{margin-top:10px}
+#v-analysis .annav .btn{padding-block:6px}
+.anpanel{height:calc(var(--bsz) + 22px);box-sizing:border-box;overflow:hidden;padding:16px 16px 12px}
+.anpanel h1{font-size:22px;margin:0 0 4px}
+.anpanel>.small{font-size:12.5px;margin:0 0 4px;line-height:1.45}
+.anpanel .eng{margin:8px 0;padding:8px 10px}
+.anpanel .elines{min-height:96px;font-size:12.5px}
+.anpanel .eline{padding:4px 0}
+.anpanel .mtree{flex:1 1 auto;min-height:90px;max-height:none;font-size:14px;line-height:1.85;padding:8px 10px}
+.anpanel .anact{margin:8px 0 2px}.anpanel .anact .btn{font-size:13px;padding:6px 10px}
+.anpanel .anpgn{flex:none;max-height:45%;overflow:auto}
+@media(max-width:900px){
+ #v-analysis{--bsz:min(calc(100vw - 2*max(3vw,14px)),calc(100svh - 150px))}
+ .anpanel{height:auto;overflow:visible}
+ .anpanel .mtree{max-height:260px}
+}
+@media(min-width:901px){
+ #v-analysis{--bsz:min(calc(100svh - var(--hdr) - 44px),calc(100vw - var(--panel) - var(--gap) - 2*max(3vw,14px)),1060px)}
+ .anpanel{height:var(--bsz)}
+ .anpanel .annav{margin:2px 0 8px;padding:0;justify-content:stretch}
+ .anpanel .annav .btn{flex:1;min-width:0;font-size:15px;padding:6px 4px}
+}
+html:has(#v-analysis.on) main{padding-bottom:14px}
+.anpanel{display:flex;flex-direction:column}
+.anpanel>*{flex:none}
+.anpanel .mtree{flex:1 1 0;min-height:80px}
+.anpanel .anact{flex-wrap:nowrap}.anpanel .anact .btn{font-size:12.5px;padding:6px 8px;white-space:nowrap}
+@media(max-width:900px){.evbar{width:20px}.evbar span{font-size:8.5px}.anpanel .mtree{flex:none}.anpanel .anact{flex-wrap:wrap}}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
