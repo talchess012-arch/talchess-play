@@ -526,20 +526,20 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
   <div class="wrap anwrap">
    <div class="anrow">
     <div class="evbar" id="evBar" aria-hidden="true"><i id="evFill"></i><span id="evTxt"></span></div>
-    <div class="anbw"><div class="board" id="bAn"></div><svg class="anarr" id="anArr" viewBox="0 0 800 800" aria-hidden="true"><defs><marker id="anHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d6fd8"/></marker></defs><g id="anArrG"></g></svg><div class="over" id="oAn" hidden></div></div>
+    <div class="anbw"><div class="board" id="bAn"></div><svg class="anarr" id="anArr" viewBox="0 0 800 800" aria-hidden="true"><defs><marker id="anHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="#5d6b86"/></marker></defs><g id="anArrG"></g></svg><div class="over" id="oAn" hidden></div></div>
    </div>
    <div class="annav"><button class="btn" id="anFirst" title="להתחלה (↑)" aria-label="להתחלה">⏮</button><button class="btn" id="anPrev" title="אחורה (←)" aria-label="אחורה">◀</button><button class="btn" id="anNext" title="קדימה (→)" aria-label="קדימה">▶</button><button class="btn" id="anLast" title="לסוף (↓)" aria-label="לסוף">⏭</button><button class="btn" id="anFlip" title="היפוך הלוח" aria-label="היפוך הלוח">⇅</button></div>
   </div>
   <div class="panel anpanel">
    <h1>לוח ניתוח</h1>
-   <p class="small">מזיזים כלים לשני הצדדים וחוזרים אחורה עם החיצים. מהלך אחר יוצר הסתעפות חדשה, והקו הקודם נשמר.</p>
+   <p class="small">מזיזים כלים לשני הצדדים וחוזרים אחורה עם החיצים. מהלך אחר יוצר הסתעפות, והקו הקודם נשמר. קליק ימני מצייר עיגול, וגרירה עם קליק ימני מציירת חץ.</p>
    <p class="small anhdr" id="anHdr" hidden></p>
    <div class="eng">
     <div class="enghd"><label class="answ"><input type="checkbox" id="anEng" checked><span>מנוע Stockfish</span></label><span class="engd" id="anDepth"></span></div>
     <div class="elines" id="anLines"></div>
    </div>
    <div class="mtree" id="anTree"></div>
-   <div class="anact"><button class="btn" id="anPromote">הפוך לקו ראשי</button><button class="btn" id="anDel">מחיקה מהמהלך הזה</button><button class="btn" id="anNew">לוח חדש</button></div>
+   <div class="anact"><button class="btn" id="anPromote">הפוך לקו ראשי</button><button class="btn" id="anDel">מחיקה מהמהלך הזה</button><button class="btn" id="anNew">לוח חדש</button><button class="btn" id="anClr" hidden>ניקוי ציורים</button></div>
    <details class="anpgn" id="anPgnBox"><summary>הדבקת משחק (PGN או FEN)</summary>
     <textarea id="anPgn" dir="ltr" rows="6" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... Nf6) 4. c3 *"></textarea>
     <div class="anact"><button class="btn go" id="anLoad">טעינה ללוח</button><button class="btn" id="anCopy">העתקת ה-PGN של הלוח</button></div>
@@ -2535,7 +2535,7 @@ function draw(el,o){
   const cls=['sq',(file+rank)%2===1?'d':'',o.sel===sq?'sel':'',o.last&&(o.last.from===sq||o.last.to===sq)?'last':'',o.check===sq?'chk':'',o.hint===sq?'hint':'',t?'t':'',t&&p?'cap':'',o.pre&&(o.pre.from===sq||o.pre.to===sq)?'pre':'',o.psel===sq?'psel':'',(o.ptargets||[]).includes(sq)?'pt':''].join(' ');
   h+=`<button class="${cls}" data-sq="${sq}" aria-label="${p?(p.color==='w'?'לבן ':'שחור ')+p.type+' ':''}${sq}">${o.deco?o.deco(sq):''}${p?`<i class="pc ${p.color}${p.type}"></i>`:''}${r===7?`<span class="co f">${FILES[file]}</span>`:''}${f===0?`<span class="co r">${rank}</span>`:''}</button>`;
  }
- el.innerHTML=h;fxDiff(el,o);
+ el.innerHTML=h;fxDiff(el,o);if(el._annoPaint)el._annoPaint();
  if(o.anim){const a=el.querySelector(`[data-sq="${o.anim.from}"]`),b=el.querySelector(`[data-sq="${o.anim.to}"]`),pc=b&&b.querySelector('.pc');
   if(a&&pc){const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();pc.style.transform=`translate(${ra.left-rb.left}px,${ra.top-rb.top}px)`;pc.style.zIndex=5;pc.getBoundingClientRect();pc.style.transition='transform .2s ease-out';pc.style.transform=''}}
 }
@@ -2730,8 +2730,8 @@ function playClick(sq){
  const p=c.get(sq);G.sel=p&&p.color===G.me&&G.sel!==sq?sq:null;G.hint=null;renderPlay();
 }
 function playDrop(from,to){if(G.busy||G.c.turn()!==G.me){if(preTargets(from).includes(to)){G.pre={from,to};G.psel=null}renderPlay();return}if(!tryMove(from,to,false)){G.sel=null;renderPlay()}}
-function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=curBot();botSay('');setTimeout(()=>botSay(G.bot.hi,3600),300);G.c=new Chess();G.pre=G.psel=null;G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
-function startGame(bot,color,mode){G.mode=mode;G.bot=bot;G.me=color;G.c=new Chess();G.pre=G.psel=null;G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
+function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=curBot();botSay('');setTimeout(()=>botSay(G.bot.hi,3600),300);G.c=new Chess();G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
+function startGame(bot,color,mode){G.mode=mode;G.bot=bot;G.me=color;G.c=new Chess();G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
 $('#newG').onclick=newGame;
 $('#resign').onclick=()=>{if(G.done)return;if($('#resign').dataset.sure!=='1'){$('#resign').dataset.sure='1';$('#resign').textContent='בטוח? לחצו שוב';setTimeout(()=>{$('#resign').dataset.sure='';$('#resign').textContent='כניעה'},3000);return}$('#resign').dataset.sure='';$('#resign').textContent='כניעה';finish(0,'resign');renderPlay()};
 $('#undo').onclick=()=>{if(G.done||G.busy)return;G.pre=G.psel=null;G.c.undo();if(G.c.turn()!==G.me)G.c.undo();G.sel=G.hint=null;const h=G.c.history({verbose:true});G.last=h[h.length-1]||null;renderPlay()};
@@ -2814,7 +2814,7 @@ function mates(c){return c.moves({verbose:true}).filter(m=>{c.move(m);const r=c.
 function forcesMate(c){const rs=c.moves({verbose:true});if(!rs.length)return c.in_checkmate();return rs.every(r=>{c.move(r);const ok=mates(c).length>0;c.undo();return ok})}
 function m2first(c){return c.moves({verbose:true}).find(m=>{c.move(m);const r=forcesMate(c);c.undo();return r})}
 function renderCats(){$('#cats').innerHTML=Object.entries(CATS).map(([k,v])=>{const all=PZ.filter(p=>p.cat===k),done=all.filter(p=>saved.solved.includes(p.id)).length;return `<button class="btn ${k===P.cat?'on':''}" data-k="${k}">${v[0]} ${done}/${all.length}</button>`}).join('');$('#catx').textContent=CATS[P.cat][1]}
-function loadPuz(i){P.i=i;const p=cur();P.c=new Chess(p.f);P.hist=[];P.pre=P.psel=null;P.replying=false;P.side=P.c.turn();P.sel=P.last=P.hint=null;P.lock=false;P.step=0;P.res=null;
+function loadPuz(i){$('#bPuz')._sh=[];P.i=i;const p=cur();P.c=new Chess(p.f);P.hist=[];P.pre=P.psel=null;P.replying=false;P.side=P.c.turn();P.sel=P.last=P.hint=null;P.lock=false;P.step=0;P.res=null;
  const who=P.side==='w'?'הלבן':'השחור',task={m1:'נותן מט במהלך אחד',m2:'נותן מט בשני מהלכים',m3:'נותן מט בשלושה מהלכים',skew:'מוצא שיפוד ומרוויח כלי',disc:'מוצא מתקפה נגלית ומרוויח כלי',fork:'מוצא מזלג ומרוויח כלי',pin:'מוצא ריתוק ומרוויח כלי',cap:'מוצא את האכילה הנכונה'}[p.cat];
  $('#pTitle').textContent=`חידה ${i+1}: ${p.t}`;$('#pzWho').textContent=`תור ${who} · ${CATS[p.cat][0]}`;$('#pzDot').className='dot '+P.side;
  say(`${who} ${task}. מצאו את המהלך!`);renderCats();renderPuz()}
@@ -4545,9 +4545,42 @@ $('#advRestart').onclick=()=>{if(AD.L)advStart(ADV.indexOf(AD.W),AD.i)};
 window.__adv={AD,ADV,aMoves,aApply,aTerm,aBest,whiteBest,aWinMove,aExact,collectSolve,advStart,advTap,saved,wTargets,bAttacks,chessBoard,aBoard,aIdx,aSq};
 
 /* ---------- routing ---------- */
+/* ---------- drawing on the board: right-click a square for a ring, right-drag for an arrow ----------
+   Shift = red, Alt = blue, Shift+Alt = yellow, otherwise green. Drawing the same shape again removes it. */
+const ANNO_C={G:'#16c784',R:'#ff4d5e',B:'#3b8bff',Y:'#ffb020'},SVGNS='http://www.w3.org/2000/svg';
+function annoInit(el,api){
+ const host=el.parentElement;if(getComputedStyle(host).position==='static')host.style.position='relative';
+ const svg=document.createElementNS(SVGNS,'svg');svg.setAttribute('class','anno');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('aria-hidden','true');host.appendChild(svg);
+ const place=()=>{svg.style.left=el.offsetLeft+'px';svg.style.top=el.offsetTop+'px';svg.style.width=el.offsetWidth+'px';svg.style.height=el.offsetHeight+'px'};
+ try{new ResizeObserver(place).observe(el)}catch(e){}addEventListener('resize',place);
+ const sqAt=e=>{const r=el.getBoundingClientRect(),fx=Math.floor((e.clientX-r.left)/r.width*8),fy=Math.floor((e.clientY-r.top)/r.height*8);if(fx<0||fx>7||fy<0||fy>7)return null;const fl=api.flip();return FILES[fl?7-fx:fx]+(fl?fy+1:8-fy)};
+ const col=e=>e.shiftKey&&e.altKey?'Y':e.shiftKey?'R':e.altKey||e.ctrlKey||e.metaKey?'B':'G';
+ let d=null;
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('pointerdown',e=>{
+  if(e.button===2){const s=sqAt(e);if(!s)return;e.preventDefault();d={f:s,t:s,c:col(e)};try{el.setPointerCapture(e.pointerId)}catch(_){}paint();return}
+  if(e.button===0&&api.clearOnClick&&api.get().length){api.set([]);paint()}});
+ el.addEventListener('pointermove',e=>{if(!d)return;const s=sqAt(e);if(s&&s!==d.t){d.t=s;paint()}});
+ el.addEventListener('pointerup',e=>{if(!d||e.button!==2)return;const n=d;d=null;const L=api.get().slice(),i=L.findIndex(x=>x.f===n.f&&x.t===n.t);
+  if(i>=0&&L[i].c===n.c)L.splice(i,1);else if(i>=0)L[i]={...n,fresh:1};else L.push({...n,fresh:1});api.set(L);paint();L.forEach(x=>delete x.fresh)});
+ el.addEventListener('pointercancel',()=>{d=null;paint()});
+ function xy(s){const fi=s.charCodeAt(0)-97,r=+s[1],fl=api.flip();return[(fl?7-fi:fi)*100+50,(fl?r-1:8-r)*100+50]}
+ function shape(x,cls){const c=ANNO_C[x.c]||ANNO_C.G,k=cls+(x.fresh?' fresh':'');
+  if(x.f===x.t){const[cx,cy]=xy(x.f);return`<g class="${k}" style="--c:${c}"><circle class="rf" cx="${cx}" cy="${cy}" r="43" fill="${c}"/><circle class="rr" cx="${cx}" cy="${cy}" r="43" pathLength="1" stroke="${c}"/>${x.fresh?`<circle class="rp" cx="${cx}" cy="${cy}" r="43" stroke="${c}"/>`:''}</g>`}
+  let[x1,y1]=xy(x.f);const[x2,y2]=xy(x.t),dx=Math.abs(x2-x1),dy=Math.abs(y2-y1);
+  const pts=[[x1,y1]];if((dx===100&&dy===200)||(dx===200&&dy===100))pts.push(dx>dy?[x2,y1]:[x1,y2]); // knight moves bend like an L
+  const[px,py]=pts[pts.length-1],len=Math.hypot(x2-px,y2-py),ux=(x2-px)/len,uy=(y2-py)/len,H=34,ex=x2-ux*H*.9,ey=y2-uy*H*.9;
+  pts.push([ex,ey]);const dpath='M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L');
+  const tip=[x2-ux*6,y2-uy*6],bl=[x2-ux*(H+6)-uy*H*.78,y2-uy*(H+6)+ux*H*.78],br=[x2-ux*(H+6)+uy*H*.78,y2-uy*(H+6)-ux*H*.78];
+  return`<g class="${k}" style="--c:${c}"><path class="ab" d="${dpath}" pathLength="1" stroke="${c}"/><path class="ah" d="M${tip} L${bl} L${br}Z" fill="${c}" style="transform-origin:${tip[0]}px ${tip[1]}px"/></g>`}
+ function paint(){place();let h=api.get().map(x=>shape(x,'sh')).join('');
+  if(d){const L=api.get(),same=L.find(x=>x.f===d.f&&x.t===d.t);if(!same||same.c!==d.c)h+=shape(d,'sh pv')}svg.innerHTML=h}
+ el._annoPaint=paint;return paint}
+const annoPaint=el=>el&&el._annoPaint&&el._annoPaint();
+
 /* ---------- analysis board: a move tree with branches, PGN in and out, live Stockfish ---------- */
 const AN={root:null,cur:null,map:{},n:0,flip:false,sel:null,promo:null,hdr:''};
-function anNode(par,m,fen){const n={id:++AN.n,par,kids:[],fen,san:m?m.san:null,uci:m?m.from+m.to+(m.promotion||''):null,from:m?m.from:null,to:m?m.to:null,c:''};AN.map[n.id]=n;if(par)par.kids.push(n);return n}
+function anNode(par,m,fen){const n={id:++AN.n,par,kids:[],sh:[],fen,san:m?m.san:null,uci:m?m.from+m.to+(m.promotion||''):null,from:m?m.from:null,to:m?m.to:null,c:''};AN.map[n.id]=n;if(par)par.kids.push(n);return n}
 function anReset(fen){AN.n=0;AN.map={};const c=fen?new Chess(fen):new Chess();AN.root=anNode(null,null,c.fen());AN.cur=AN.root;AN.sel=AN.promo=null;AN.hdr=''}
 const anChess=n=>new Chess(n.fen);
 const anPly=n=>{const p=n.fen.split(' ');return(+p[5]-1)*2+(p[1]==='b'?1:0)};
@@ -4563,17 +4596,19 @@ function anRender(anim){if(!AN.root)anReset();const n=AN.cur,c=anChess(n);
  draw($('#bAn'),{get:s=>c.get(s),flip:AN.flip,sel:AN.sel,targets:AN.sel?c.moves({square:AN.sel,verbose:true}):[],last:n.from?{from:n.from,to:n.to}:null,check:c.in_check()?kingSq(c,c.turn()):null,anim:anim&&n.from?{from:n.from,to:n.to}:null,
   canDrag:s=>{const p=c.get(s);return!AN.promo&&!!p&&p.color===c.turn()},click:anClick,drop:(f,t)=>anTry(f,t,false)});
  const o=$('#oAn');if(AN.promo){o.hidden=false;o.innerHTML=`<div class="card"><h3>הכתרה</h3><div class="promo">${['q','r','b','n'].map(t=>`<button data-p="${t}" aria-label="${t}"><i class="pc ${c.turn()}${t}"></i></button>`).join('')}</div></div>`}else{o.hidden=true;o.innerHTML=''}
- $('#evBar').classList.toggle('flip',AN.flip);anTree();anNavState();anEngGo()}
+ $('#evBar').classList.toggle('flip',AN.flip);annoPaint($('#bAn'));anTree();anNavState();anEngGo()}
 function anMv(n,force){const p=anPly(n.par),no=Math.floor(p/2)+1;return`<span class="mp">${p%2===0?`<span class="mn">${no}.</span>`:force?`<span class="mn">${no}…</span>`:''}<span class="mv${n===AN.cur?' cur':''}" data-n="${n.id}">${n.san}</span></span> `+(n.c?`<span class="cm">${esc(n.c)}</span> `:'')}
 function anSeq(p,force){let h='';while(p.kids.length){const m=p.kids[0];h+=anMv(m,force);force=false;
   if(p.kids.length>1){h+=p.kids.slice(1).map(v=>`<div class="var">${anMv(v,true)}${anSeq(v,false)}</div>`).join('');force=true}p=m}return h}
 function anTree(){$('#anTree').innerHTML=anSeq(AN.root,false)||'<span class="mt0">עוד אין מהלכים. הזיזו כלי על הלוח, או הדביקו משחק למטה.</span>';const h=$('#anHdr');h.hidden=!AN.hdr;h.textContent=AN.hdr}
 function anNavState(){const n=AN.cur;$('#anFirst').disabled=$('#anPrev').disabled=!n.par;$('#anNext').disabled=$('#anLast').disabled=!n.kids.length;
- let x=n,main=true;while(x.par){if(x.par.kids[0]!==x){main=false;break}x=x.par}$('#anPromote').disabled=main;$('#anDel').disabled=!n.par}
+ $('#anClr').hidden=!n.sh.length;let x=n,main=true;while(x.par){if(x.par.kids[0]!==x){main=false;break}x=x.par}$('#anPromote').disabled=main;$('#anDel').disabled=!n.par}
 function anPgnOut(){const std=AN.root.fen===new Chess().fen();
- const mt=(n,f)=>{const p=anPly(n.par),no=Math.floor(p/2)+1;return(p%2===0?no+'. ':f?no+'... ':'')+n.san+' '+(n.c?`{${n.c.replace(/[{}]/g,'')}} `:'')};
+ const shs=n=>{const c=n.sh.filter(x=>x.f===x.t),a=n.sh.filter(x=>x.f!==x.t);return(c.length?`[%csl ${c.map(x=>x.c+x.f).join(',')}]`:'')+(a.length?`[%cal ${a.map(x=>x.c+x.f+x.t).join(',')}]`:'')};
+ const cm=n=>{const t=[shs(n),n.c.replace(/[{}]/g,'')].filter(Boolean).join(' ');return t?`{${t}} `:''};
+ const mt=(n,f)=>{const p=anPly(n.par),no=Math.floor(p/2)+1;return(p%2===0?no+'. ':f?no+'... ':'')+n.san+' '+cm(n)};
  const seq=(p,f)=>{let s='';while(p.kids.length){const m=p.kids[0];s+=mt(m,f);f=false;if(p.kids.length>1){s+=p.kids.slice(1).map(v=>'('+(mt(v,true)+seq(v,false)).trim()+') ').join('');f=true}p=m}return s};
- return(std?'':`[SetUp "1"]\n[FEN "${AN.root.fen}"]\n\n`)+(seq(AN.root,false)+'*').trim()}
+ return(std?'':`[SetUp "1"]\n[FEN "${AN.root.fen}"]\n\n`)+(cm(AN.root)+seq(AN.root,false)+'*').trim()}
 function anPgnIn(txt){txt=String(txt||'').replace(/\r/g,'').trim();if(!txt)return'הדביקו קודם משחק או עמדה.';
  if(!txt.includes('\n')&&/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+\s+[wb]\b/.test(txt)){const c=new Chess();if(!c.load(txt))return'העמדה (FEN) לא תקינה.';anReset(c.fen());anSave();anRender();return''}
  const hd={};txt=txt.replace(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]\s*$/gm,(_,k,v)=>{hd[k]=v;return''});
@@ -4581,7 +4616,8 @@ function anPgnIn(txt){txt=String(txt||'').replace(/\r/g,'').trim();if(!txt)retur
  anReset(start);if(hd.White||hd.Black)AN.hdr=[[hd.White,hd.Black].filter(Boolean).join(' – '),hd.Event,hd.Date&&hd.Date.replace(/\.\?\?/g,'')].filter(x=>x&&!/^\?/.test(x)).join(' · ');
  const toks=txt.match(/\{[^}]*\}|;[^\n]*|\$\d+|\(|\)|[^\s(){};]+/g)||[];let cur=AN.root,prev=null;const st=[];let cnt=0;
  for(let t of toks){
-  if(t[0]==='{'){const s=t.slice(1,-1).replace(/\[%[^\]]*\]/g,'').trim();if(s){if(prev)prev.c=(prev.c?prev.c+' ':'')+s}continue}
+  if(t[0]==='{'){const tg=prev||cur,b=t.slice(1,-1);for(const m of b.matchAll(/\[%(csl|cal)\s+([^\]]*)\]/g))for(const x of m[2].split(',')){const v=x.trim();if(/^[GRBY][a-h][1-8]([a-h][1-8])?$/.test(v))tg.sh.push({c:v[0],f:v.slice(1,3),t:v.length>3?v.slice(3,5):v.slice(1,3)})}
+   const s=b.replace(/\[%[^\]]*\]/g,'').trim();if(s&&prev)prev.c=(prev.c?prev.c+' ':'')+s;continue}
   if(t[0]===';'||t[0]==='$')continue;
   if(t==='('){st.push([cur,prev]);if(prev){cur=prev.par;prev=null}continue}
   if(t===')'){if(st.length)[cur,prev]=st.pop();continue}
@@ -4625,7 +4661,7 @@ function anEngUI(){const f=AN.cur.fen,c=new Chess(f),t=c.turn(),box=$('#anLines'
   box.innerHTML=L.map((l,i)=>{const g=new Chess(f);let h='';for(let j=0;j<Math.min(l.pv.length,12);j++){const u=l.pv[j],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(!m)break;const p=anPly({fen:g.fen()})-1,no=Math.floor(p/2)+1;h+=(p%2===0?`<i>${no}.</i>`:j===0?`<i>${no}…</i>`:'')+`<span data-l="${i}" data-k="${j}">${m.san}</span> `}
    return`<div class="eline"><b class="${(l.mate!=null?l.mate*k>0:l.cp*k>=0)?'ew':'eb'}">${aeTxt(l,t)}</b><div>${h}</div></div>`}).join('');
   const u=b.pv[0];if(u){const xy=s=>{const fi=s.charCodeAt(0)-97,r=+s[1];return[(AN.flip?7-fi:fi)*100+50,(AN.flip?r-1:8-r)*100+50]},[x1,y1]=xy(u.slice(0,2)),[x2,y2]=xy(u.slice(2,4)),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),e=len-28;
-   $('#anArrG').innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*e/len}" y2="${y1+dy*e/len}" stroke="#1d6fd8" stroke-width="17" stroke-linecap="round" opacity=".78" marker-end="url(#anHead)"/>`}}
+   $('#anArrG').innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*e/len}" y2="${y1+dy*e/len}" stroke="#5d6b86" stroke-width="13" stroke-linecap="round" stroke-dasharray="1 26" opacity=".7" marker-end="url(#anHead)"/>`}}
  fill.style.height=pct+'%';tx.textContent=lab;$('#evBar').classList.toggle('wl',pct<50)}
 $('#anLines').onclick=e=>{const s=e.target.closest('[data-l]');if(!s||AE.fen!==AN.cur.fen)return;const l=AE.lines[+s.dataset.l];if(!l)return;let n=AN.cur;
  for(let j=0;j<=+s.dataset.k;j++){const u=l.pv[j],x=anChild(n,{from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(!x)break;n=x}anSave();anGo(n,true)};
@@ -4636,11 +4672,14 @@ $('#anFlip').onclick=()=>{AN.flip=!AN.flip;anSave();anRender()};
 $('#anPromote').onclick=()=>{let x=AN.cur;while(x.par){const k=x.par.kids,i=k.indexOf(x);if(i>0){k.splice(i,1);k.unshift(x)}x=x.par}anSave();anRender()};
 $('#anDel').onclick=()=>{const n=AN.cur,p=n.par;if(!p)return;p.kids.splice(p.kids.indexOf(n),1);AN.cur=p;anSave();anRender()};
 $('#anNew').onclick=()=>{if(AN.root.kids.length&&!confirm('לנקות את הלוח ולהתחיל מחדש?'))return;anReset();anSave();anRender()};
+$('#anClr').onclick=()=>{AN.cur.sh=[];anSave();anRender()};
 $('#anEng').onchange=e=>{AE.on=e.target.checked;anEngGo()};
 $('#anLoad').onclick=()=>{const m=anPgnIn($('#anPgn').value);$('#anMsg').textContent=m||'נטען! השתמשו בחיצים כדי לעבור על המשחק.'};
 $('#anCopy').onclick=async()=>{const p=anPgnOut();$('#anPgn').value=p;try{await navigator.clipboard.writeText(p);$('#anMsg').textContent='ה-PGN הועתק.'}catch(e){$('#anMsg').textContent='ה-PGN מופיע בתיבה. אפשר להעתיק אותו משם.'}};
 $('#oAn').onclick=e=>{const p=e.target.closest('[data-p]');if(p&&AN.promo){const m=AN.promo;AN.promo=null;anPlay(m.from,m.to,p.dataset.p,true)}};
 bind($('#bAn'));
+annoInit($('#bAn'),{flip:()=>AN.flip,get:()=>AN.cur?AN.cur.sh:[],set:l=>{AN.cur.sh=l;anSave();anNavState()}});
+['#bPlay','#bPuz'].forEach(id=>{const el=$(id);el._sh=[];annoInit(el,{flip:()=>el._o&&el._o.flip,get:()=>el._sh,set:l=>el._sh=l,clearOnClick:true})});
 document.addEventListener('keydown',e=>{if(!$('#v-analysis').classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
  const k={ArrowLeft:'anPrev',ArrowRight:'anNext',ArrowUp:'anFirst',Home:'anFirst',ArrowDown:'anLast',End:'anLast'}[e.key];if(k){e.preventDefault();$('#'+k).click()}else if(e.key==='f'){$('#anFlip').click()}});
 
@@ -5023,6 +5062,25 @@ html:has(#v-analysis.on) main{padding-bottom:14px}
 .anpanel .mtree{flex:1 1 0;min-height:80px}
 .anpanel .anact{flex-wrap:nowrap}.anpanel .anact .btn{font-size:12.5px;padding:6px 8px;white-space:nowrap}
 @media(max-width:900px){.evbar{width:20px}.evbar span{font-size:8.5px}.anpanel .mtree{flex:none}.anpanel .anact{flex-wrap:wrap}}
+/* board drawings */
+svg.anno{position:absolute;pointer-events:none;z-index:5;overflow:visible}
+svg.anno .sh{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 70%,transparent)) drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+svg.anno .rf{opacity:.16}
+svg.anno .rr{fill:none;stroke-width:7.5;stroke-linecap:round;opacity:.95;stroke-dasharray:1;stroke-dashoffset:0}
+svg.anno .rp{fill:none;stroke-width:5;opacity:0}
+svg.anno .ab{fill:none;stroke-width:17;stroke-linecap:round;stroke-linejoin:round;opacity:.86;stroke-dasharray:1;stroke-dashoffset:0}
+svg.anno .ah{opacity:.92}
+svg.anno .pv{opacity:.5;filter:none}
+svg.anno .fresh .rr{animation:anDraw .34s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box}
+svg.anno .fresh .rf{animation:anFade .3s ease-out both}
+svg.anno .fresh .rp{animation:anRipple .6s ease-out .12s both;transform-box:fill-box;transform-origin:center}
+svg.anno .fresh .ab{animation:anDraw .3s cubic-bezier(.4,0,.2,1) both}
+svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
+@keyframes anDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes anFade{from{opacity:0}}
+@keyframes anRipple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+@keyframes anPop{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){svg.anno .fresh *{animation:none!important}}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
