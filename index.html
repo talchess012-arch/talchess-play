@@ -2987,6 +2987,9 @@ const BUMPED={};
 window.siteBump=k=>{if(!sb)return;BUMPED[k]=(BUMPED[k]||0)+1;if(BUMPED[k]>40)return;try{sb.rpc('site_bump',{p_kind:k}).then(()=>{},()=>{})}catch(e){}};
 try{if(!sessionStorage.getItem('tc-visit')){sessionStorage.setItem('tc-visit','1');setTimeout(()=>siteBump('visit'),1500)}}catch(e){}
 setTimeout(liveStart,800);
+/* signed-in players tell the server "I'm here, doing X" — only their own coach can see it */
+let HB_T=0;function heartbeat(){if(!sb||!me||document.hidden)return;const now=Date.now();if(now-HB_T<20000)return;HB_T=now;try{sb.rpc('heartbeat',{p_activity:(location.hash.slice(1)||'home').split(/[/?]/)[0]}).then(()=>{},()=>{})}catch(e){}}
+setInterval(()=>{HB_T=0;heartbeat()},60000);addEventListener('hashchange',()=>{HB_T=0;setTimeout(heartbeat,400)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){HB_T=0;heartbeat()}});
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function progressData(){const d={};PROG_KEYS.forEach(k=>d[k]=saved[k]);return d}
 function sbPush(){if(!sb||!me||me.role!=='kid')return;clearTimeout(pushT);pushT=setTimeout(async()=>{try{const {error}=await sb.from('progress').upsert({user_id:me.id,data:progressData(),game_rating:saved.gr.r,puzzle_rating:saved.pr.r,stars:starTotal(),updated_at:new Date().toISOString()});online=!error}catch(e){online=false}},1200)}
@@ -3039,6 +3042,17 @@ async function lbHtml(){
 
 /* ---------- coach area ---------- */
 let newCreds=[],delSure=null;
+const ACTN={home:'בעמוד הבית',adv:'בהרפתקה',play:'משחק נגד המחשב',puzzles:'פותר חידות',rush:'במירוץ חידות',course:'בקורס',lesson:'בשיעור',academy:'באקדמיה',acad:'לומד באקדמיה',online:'משחק אונליין',comp:'בתחרות השבוע',profile:'בפרופיל',other:'באתר'};
+function seenTxt(d){if(!d)return 'עוד לא נכנס';const m=Math.floor((Date.now()-new Date(d))/60000);if(m<3)return 'עכשיו';if(m<60)return `לפני ${m} דקות`;const h=Math.floor(m/60);if(h<24)return h===1?'לפני שעה':`לפני ${h} שעות`;const dd=Math.floor(h/24);return dd===1?'אתמול':`לפני ${dd} ימים`}
+let PRES_T=null;
+async function coachPresence(){clearTimeout(PRES_T);const box=$('#presAdm');if(!box||location.hash!=='#coach')return;
+ const {data,error}=await sb.rpc('coach_presence');if(error||!Array.isArray(data)){box.innerHTML='';return}
+ const on=data.filter(k=>k.last_seen&&Date.now()-new Date(k.last_seen)<150000);
+ const dur=k=>{const m=Math.max(1,Math.round((Date.now()-new Date(k.since))/60000));return m<60?`${m} דק׳`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} ש׳`};
+ box.innerHTML=`<div class="preshead"><span class="pdot"></span><b>מחוברים עכשיו</b><span class="small">${LIVE.n?`${LIVE.n} באתר כרגע · `:''}${on.length} מהתלמידים שלך</span></div>
+ ${on.length?`<div class="preslist">${on.map(k=>`<div class="pres"><b>${esc(k.display_name)}</b><span>${ACTN[k.activity]||'באתר'}</span><small>${esc(k.club)} · כבר ${dur(k)}</small></div>`).join('')}</div>`:'<p class="small" style="margin:4px 0 0">אף תלמיד לא מחובר כרגע.</p>'}`;
+ data.forEach(k=>{const td=document.querySelector(`[data-seen="${k.user_id}"]`);if(!td)return;const now=k.last_seen&&Date.now()-new Date(k.last_seen)<150000;td.innerHTML=now?`<span class="seen-now">● ${ACTN[k.activity]||'באתר'}</span>`:seenTxt(k.last_seen)});
+ PRES_T=setTimeout(coachPresence,30000)}
 async function coachStats(box){if(!box)return;
  const {data:d,error}=await sb.rpc('site_stats',{p_days:14});if(error||!d||!Array.isArray(d.days)){box.innerHTML='';return}
  const K={visit:'ביקורים',play:'משחקים נגד המחשב',puzzle:'חידות שנפתרו',rush:'מירוצי חידות',lesson:'שיעורים שנפתחו',adv:'שלבי הרפתקה שהושלמו'};
@@ -3066,17 +3080,18 @@ async function renderCoach(){
  const when=d=>{if(!d)return '—';const x=new Date(d),days=Math.floor((Date.now()-x)/864e5);return days<=0?'היום':days===1?'אתמול':`לפני ${days} ימים`};
  const creds=newCreds.length?`<div class="say ok" style="display:block"><b>פרטי כניסה חדשים — העבירו לילדים:</b><table class="st"><thead><tr><th>שם</th><th>שם משתמש</th><th>קוד</th></tr></thead><tbody>${newCreds.map(c=>`<tr><td>${esc(c.display_name)}</td><td class="n">${esc(c.username)}</td><td class="n">${esc(c.code)}</td></tr>`).join('')}</tbody></table><div class="row"><button class="btn" id="cpC">העתקה</button><button class="btn" id="clC">סגירה</button></div></div>`:'';
  box.innerHTML=`<h1>אזור המאמן</h1><p class="small">כאן יוצרים חוגים, מוסיפים ילדים ורואים את ההתקדמות שלהם. ילדים נכנסים עם שם משתמש וקוד בלבד — בלי מייל.</p>${creds}
+  <div id="presAdm" class="presbox"></div>
   <div class="row"><input class="inp" id="clubName" placeholder="שם חוג חדש, למשל: שז״ר הרצליה — שחמט ד׳" maxlength="60"><button class="btn go" id="addClub">יצירת חוג</button></div>
   ${(clubs||[]).map(c=>{const ks=(kids||[]).filter(k=>k.club_id===c.id).sort((a,b)=>((P[b.id]||{}).game_rating||0)-((P[a.id]||{}).game_rating||0));return `<h2 style="font-size:22px;color:var(--ink);margin-top:28px">${esc(c.name)} · ${ks.length} ילדים</h2>
    <div class="row"><input class="inp" data-kn="${c.id}" placeholder="שם הילד (או כמה שמות, מופרדים בפסיק)" maxlength="400"><button class="btn go" data-add="${c.id}">הוספת ילדים</button></div>
-   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>פעילות</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
+   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>נראה לאחרונה</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span></td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td data-seen="${k.id}">${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> <button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button></td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
   <div id="statsAdm"></div>
   <div id="voiceAdm"></div>
   <div id="compAdm"></div>
   <div class="row" style="margin-top:28px"><button class="btn" id="lo2">התנתקות</button><button class="btn" id="schemaDl" title="קובץ עם מבנה מסד הנתונים וחוקי ההרשאות, בלי מידע של משתמשים — לשמירה בריפו הפרטי">⬇ גיבוי מבנה מסד הנתונים</button></div><div class="say" id="cmsg" hidden></div>`;
  const msg=(t,k='')=>{const m=$('#cmsg');m.hidden=false;m.className='say '+k;m.textContent=t};
  const call=async body=>{const {data,error}=await sb.functions.invoke('coach-admin',{body});if(error){let d='';try{d=(await error.context.json()).error}catch(_){}throw new Error(d||error.message)}return data};
- $('#lo2').onclick=logout;compCoach($('#compAdm'));coachStats($('#statsAdm'));voiceAdmin($('#voiceAdm'));
+ $('#lo2').onclick=logout;compCoach($('#compAdm'));coachStats($('#statsAdm'));voiceAdmin($('#voiceAdm'));coachPresence();
  $('#schemaDl').onclick=async()=>{try{const {data,error}=await sb.rpc('schema_export');if(error)throw error;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='schema.sql';document.body.appendChild(a);a.click();a.remove();toast('הקובץ schema.sql ירד')}catch(e){msg('ההורדה נכשלה: '+(e.message||e),'bad')}};
  if($('#clC'))$('#clC').onclick=()=>{newCreds=[];renderCoach()};
  if($('#cpC'))$('#cpC').onclick=async()=>{try{await navigator.clipboard.writeText(newCreds.map(c=>`${c.display_name}\tשם משתמש: ${c.username}\tקוד: ${c.code}`).join('\n'));toast('הועתק')}catch(e){toast('לא הצלחנו להעתיק — סמנו את הטבלה והעתיקו ידנית')}};
@@ -4712,6 +4727,14 @@ img.cg{max-width:100%}
 .stbars i{display:block;width:100%;max-width:26px;min-height:3px;border-radius:6px 6px 2px 2px;background:#ff7a1a}
 .stbars span{font-size:11px;opacity:.65}
 #v-rush .rzlvl{margin-inline-start:auto;color:#f5a524;letter-spacing:2px;font-size:15px}
+.presbox{margin:14px 0 10px;padding:14px 16px;border-radius:18px;background:#f0fdf4;border:2px solid #bbf7d0}
+.presbox:empty{display:none}
+.preshead{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.preshead b{font-size:18px;color:#065f46}
+.pdot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:livePulse 1.8s infinite}
+.preslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
+.pres{background:#fff;border-radius:14px;padding:9px 12px;border:1px solid #dcfce7;display:flex;flex-direction:column;gap:1px}
+.pres b{font-size:16px}.pres span{color:#15803d;font-weight:600;font-size:14px}.pres small{opacity:.65;font-size:12.5px}
+.seen-now{color:#15803d;font-weight:700;white-space:nowrap}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
