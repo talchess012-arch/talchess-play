@@ -2688,7 +2688,9 @@ function aiTurn(){
  G.busy=true;playState();const game=G.c;
  const fen=game.fen(),t0=Date.now(),bot=G.bot;
  botThink(game,bot).then(m=>{setTimeout(()=>{if(game!==G.c||G.bot!==bot)return;if(game.fen()!==fen||G.done){G.busy=false;playState();return}
-  const mv=G.c.move(m);G.busy=false;if(!mv)return renderPlay();G.last=mv;snd(!!mv.captured);renderPlay({from:mv.from,to:mv.to});
+  const mv=G.c.move(m);G.busy=false;if(!mv)return renderPlay();G.last=mv;snd(!!mv.captured);
+  if(!G.pre&&G.psel){const ps=G.psel;G.psel=null;if(!G.done&&(G.c.get(ps)||{}).color===G.me&&G.c.moves({square:ps}).length)G.sel=ps} // a piece picked while the bot thought stays picked
+  renderPlay({from:mv.from,to:mv.to});
   if(G.mode==='quick'&&!G.done){if(mv.captured&&PTS[mv.captured]>=3)botSay(pickT(BOTTALK.cap));else if(G.c.in_check()&&Math.random()<.35)botSay(pickT(BOTTALK.chk))}
   if(G.pre)setTimeout(prePlay,120)},Math.max(0,(bot.wait||550)-(Date.now()-t0)))});
 }
