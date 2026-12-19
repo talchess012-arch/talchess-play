@@ -4893,7 +4893,7 @@ function qzCorrect(q,uci){
   if(q.l[0]&&q.l[0].slice(0,4)===uci.slice(0,4))return true;
   if(q.k==='m2')return !c.in_checkmate()&&forcesMate(c);
   return false}catch(e){return false}}
-function qzSolution(q){try{const c=new Chess(q.f);const f0=q.acc?q.acc[0]:q.l[0];if(f0){const m=c.move({from:f0.slice(0,2),to:f0.slice(2,4),promotion:f0[4]||'q'});return {san:m.san,from:m.from,to:m.to}}
+function qzSolution(q){try{const c=new Chess(q.f);const f0=q.acc?q.acc[0]:q.l[0];if(f0){const m=c.move({from:f0.slice(0,2),to:f0.slice(2,4),promotion:f0[4]||'q'});return {san:q.acc?m.san.replace(/[+#]/g,''):m.san,from:m.from,to:m.to}}
  const m=mates(c)[0];return m?{san:m.san,from:m.from,to:m.to}:{san:'',from:'',to:''}}catch(e){return {san:'',from:'',to:''}}}
 function qzBuild(set){const out=[];for(const [k,t,n] of set.pick){const pool=qzShuffle(RUSHGEN.filter(p=>p[3]===k&&p[2]===t));
   for(const p of pool.slice(0,n))out.push({f:p[0],l:p[1]?p[1].split(' '):[],k,time:set.time})}return out}
@@ -5091,6 +5091,7 @@ const TP_ADV=['פיפי החייל','צביקה הצריח','רוני הרץ','�
 async function tpLoad(){if(TP.plans)return TP.plans;if(window.__teachMock){TP.plans=window.__teachMock;return TP.plans}
  if(!sb)return null;if(!TP.loading)TP.loading=(async()=>{const {data,error}=await sb.from('teach_content').select('data').eq('id','plans').maybeSingle();if(error||!data)return null;TP.plans=data.data;return TP.plans})();
  const r=await TP.loading;TP.loading=null;return r}
+const tpT=t=>esc(t).replace(/[A-Za-z][A-Za-z0-9+#=\-]*/g,m=>`<bdi dir="ltr">${m}</bdi>`);
 const tpFig=(k,cls='')=>`<img class="tpfig ${cls}" src="fig-${TP_PIECE[k]||'king'}-w.webp" alt="" draggable="false">`;
 async function renderTeach(){const box=$('#teachBox');if(!box)return;
  if(!qzStaff()){box.innerHTML=`<h1>אזור המדריך</h1><p>האזור הזה פתוח למדריכים ולמאמנים מחוברים.</p><a class="btn go" href="#login">כניסה</a>`;return}
@@ -5118,11 +5119,11 @@ function tpPaint(){const box=$('#planBox');const P=TP.plans,p=P&&P.find(x=>x.id=
  let body='';
  if(s.t==='title')body=`<div class="tptitle">${tpFig(p.k,'big bob')}<div><small>מערך לימוד · 45 דקות</small><h1>${esc(p.t)}</h1><p>${esc(p.goal)}</p>
   <div class="tpplan"><span>פתיחה 5׳</span><span>הסבר 10׳</span><span>שאלות 10׳</span><span>משחק 10׳</span><span>חידון 10׳</span></div></div></div>`;
- if(s.t==='text')body=`<div class="tptext">${s.k?tpFig(s.k,'mid'):''}<div><h2>${esc(s.h)}</h2><p>${esc(s.b)}</p></div></div>`;
+ if(s.t==='text')body=`<div class="tptext">${s.k?tpFig(s.k,'mid'):''}<div><h2>${tpT(s.h)}</h2><p>${tpT(s.b)}</p></div></div>`;
  if(s.t==='play')body=`<div class="tptext"><div class="tpico">🎲</div><div><h2>${esc(s.h)}</h2><p>${esc(s.b)}</p></div></div>`;
  if(s.t==='board'||s.t==='ask'){const turn=s.f.split(' ')[1];
-  body=`<div class="tpbd"><div class="tpbw"><div class="board qzb" id="bTp"></div><svg class="tparr" viewBox="0 0 800 800" aria-hidden="true"></svg></div><div class="tpside"><h2>${esc(s.h)}</h2><p>${esc(s.b)}</p>
-   ${s.t==='ask'?`<p class="tpturn"><span class="dot ${turn}"></span>תור ${turn==='w'?'הלבן':'השחור'}</p>${TP.shown?`<div class="tpans pop">${esc(s.ans)}</div>`:'<button class="btn go big" id="tpShow">הצגת התשובה</button>'}`:''}</div></div>`}
+  body=`<div class="tpbd"><div class="tpbw"><div class="board qzb" id="bTp"></div><svg class="tparr" viewBox="0 0 800 800" aria-hidden="true"></svg></div><div class="tpside"><h2>${tpT(s.h)}</h2><p>${tpT(s.b)}</p>
+   ${s.t==='ask'?`<p class="tpturn"><span class="dot ${turn}"></span>תור ${turn==='w'?'הלבן':'השחור'}</p>${TP.shown?`<div class="tpans pop">${tpT(s.ans)}</div>`:'<button class="btn go big" id="tpShow">הצגת התשובה</button>'}`:''}</div></div>`}
  if(s.t==='practice'){const advOk=p.adv!==null&&p.adv!==undefined;
   body=`<div class="tptext"><div class="tpico">💻</div><div><h2>תרגול באתר</h2><p>אחרי השיעור — או בשיעור עצמו, אם יש מחשבים — הילדים מתרגלים לבד:</p>
    <div class="tplinks"><button class="btn go" id="tpLes">${p.extra?'תרגילים למתקדמים':'השיעור בקורס'}: ${esc(p.t)}</button>${advOk?`<button class="btn" id="tpAdv">ההרפתקה: העולם של ${TP_ADV[p.adv]}</button>`:''}<a class="btn" href="#puzzles">חידות לפי רמה</a></div>
