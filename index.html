@@ -3070,11 +3070,20 @@ const DEF={adv:{s:{},crown:0},wins:0,solved:[],learned:[],gr:{r:1000,rd:250,v:.0
 const memStore={};const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]??null}},setItem:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memStore[k]=v}},removeItem:k=>{try{localStorage.removeItem(k)}catch(e){delete memStore[k]}}};
 try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'talchess-auth',storage:safeStorage}})}catch(e){sb=null}
 /* live "players online now" (no names, no ids) + anonymous daily counters */
-const LIVE={n:0,ch:null};
+const LIVE={n:0,ch:null,act:{},all:0,last:Date.now(),sent:'',ok:false};
 function liveShow(){const t=LIVE.n>1?`${LIVE.n} שחקנים באתר עכשיו`:LIVE.n===1?'שחקן אחד באתר עכשיו':'';document.querySelectorAll('.livecnt').forEach(e=>{e.hidden=!LIVE.n;const b=e.querySelector('b');if(b)b.textContent=t})}
 function liveStart(){if(!sb||LIVE.ch)return;try{const key=Math.random().toString(36).slice(2,10);const ch=sb.channel('site-live',{config:{presence:{key}}});LIVE.ch=ch;
- ch.on('presence',{event:'sync'},()=>{LIVE.n=Object.keys(ch.presenceState()).length;liveShow()});
- ch.subscribe(st=>{if(st==='SUBSCRIBED')ch.track({at:Date.now()}).catch(()=>{})})}catch(e){}}
+ ch.on('presence',{event:'sync'},liveSync);
+ ch.subscribe(st=>{if(st==='SUBSCRIBED'){LIVE.ok=true;LIVE.sent='';livePush()}})}catch(e){}}
+// counts only real activity: a visible tab with a click, key or scroll in the last 3 minutes; coaches and instructors are left out. No names or identifiers are sent — only the section of the site.
+function liveState(){const idle=document.hidden||Date.now()-LIVE.last>180000;const staff=!!(me&&(me.role==='coach'||me.role==='instructor'));return {a:idle?'':(location.hash.slice(1)||'home').split(/[=/?]/)[0].slice(0,16),s:staff?1:0}}
+function livePush(){if(!LIVE.ch||!LIVE.ok)return;const st=liveState(),k=JSON.stringify(st);if(k===LIVE.sent)return;LIVE.sent=k;LIVE.ch.track({...st,at:Date.now()}).catch(()=>{LIVE.sent=''})}
+function liveSync(){const ps=Object.values(LIVE.ch.presenceState()).map(a=>a[a.length-1]||{});const act=ps.filter(p=>!p.s&&p.a);
+ LIVE.all=ps.length;LIVE.n=act.length;LIVE.act={};act.forEach(p=>LIVE.act[p.a]=(LIVE.act[p.a]||0)+1);liveShow();if(typeof coachLiveLine==='function')coachLiveLine()}
+const liveTouch=()=>{const was=Date.now()-LIVE.last>180000;LIVE.last=Date.now();if(was)livePush()};
+['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,liveTouch,{passive:true}));
+addEventListener('hashchange',()=>{LIVE.last=Date.now();livePush()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)LIVE.last=Date.now();livePush()});
+setInterval(livePush,30000);
 const BUMPED={};
 window.siteBump=k=>{if(!sb)return;BUMPED[k]=(BUMPED[k]||0)+1;if(BUMPED[k]>40)return;try{sb.rpc('site_bump',{p_kind:k}).then(()=>{},()=>{})}catch(e){}};
 try{if(!sessionStorage.getItem('tc-visit')){sessionStorage.setItem('tc-visit','1');setTimeout(()=>siteBump('visit'),1500)}}catch(e){}
@@ -3108,7 +3117,7 @@ async function sbLoad(){
  afterAuth();
 }
 function afterAuth(){
- const lb=$('#loginBtn'),ct=$('#coachTab');if(lb){lb.hidden=!!me;lb.style.display=me?'none':'grid'}if(ct)ct.hidden=!(me&&me.role==='coach');const qn=$('#qhNav'),tn=$('#teachNav'),stf=!!(me&&(me.role==='coach'||me.role==='instructor'));if(qn)qn.hidden=!stf;if(tn)tn.hidden=!stf;
+ const lb=$('#loginBtn'),ct=$('#coachTab');if(lb){lb.hidden=!!me;lb.style.display=me?'none':'grid'}if(ct)ct.hidden=!(me&&me.role==='coach');livePush();const qn=$('#qhNav'),tn=$('#teachNav'),stf=!!(me&&(me.role==='coach'||me.role==='instructor'));if(qn)qn.hidden=!stf;if(tn)tn.hidden=!stf;
  $('#rzBest').textContent=saved.rushBest;lastRank=null;stars();route();acadLoad();compNews();
 }
 async function logout(){if(sb)try{await sb.auth.signOut()}catch(e){}me=null;Object.assign(saved,JSON.parse(JSON.stringify(DEF)),{name:'',av:0});store.set(saved);toast('התנתקת. ההתקדמות שלך שמורה בחשבון.');location.hash='#home';afterAuth()}
@@ -3140,13 +3149,16 @@ async function lbHtml(){
 /* ---------- coach area ---------- */
 let newCreds=[],delSure=null;
 const ACTN={home:'בעמוד הבית',adv:'בהרפתקה',play:'משחק נגד המחשב',puzzles:'פותר חידות',rush:'במירוץ חידות',course:'בקורס',lesson:'בשיעור',academy:'באקדמיה',acad:'לומד באקדמיה',online:'משחק אונליין',comp:'בתחרות השבוע',profile:'בפרופיל',other:'באתר'};
+const LIVEACT={home:'בעמוד הבית',adv:'בהרפתקה',advl:'בהרפתקה',play:'משחקים נגד המחשב',puzzles:'פותרים חידות',rush:'במירוץ חידות',course:'בקורס',lesson:'בשיעור',academy:'באקדמיה',acad:'באקדמיה',online:'משחקים אונליין',comp:'בתחרות השבוע',arena:'בטורניר',analysis:'בלוח הניתוח',events:'צופים בטורנירים',champs:'באלופי העולם',quiz:'בחידון כיתה',me:'בפרופיל',login:'בכניסה'};
+function coachLiveTxt(){const e=Object.entries(LIVE.act).sort((a,b)=>b[1]-a[1]);if(!LIVE.n)return 'אין כרגע מבקרים פעילים באתר';return `${LIVE.n===1?'מבקר פעיל אחד':LIVE.n+' מבקרים פעילים'}: `+e.map(([k,n])=>`${n} ${LIVEACT[k]||'באתר'}`).join(' · ')}
+function coachLiveLine(){const el=document.getElementById('liveLine');if(el)el.textContent=coachLiveTxt()}
 function seenTxt(d){if(!d)return 'עוד לא נכנס';const m=Math.floor((Date.now()-new Date(d))/60000);if(m<3)return 'עכשיו';if(m<60)return `לפני ${m} דקות`;const h=Math.floor(m/60);if(h<24)return h===1?'לפני שעה':`לפני ${h} שעות`;const dd=Math.floor(h/24);return dd===1?'אתמול':`לפני ${dd} ימים`}
 let PRES_T=null;
 async function coachPresence(){clearTimeout(PRES_T);const box=$('#presAdm');if(!box||location.hash!=='#coach')return;
  const {data,error}=await sb.rpc('coach_presence');if(error||!Array.isArray(data)){box.innerHTML='';return}
  const on=data.filter(k=>k.last_seen&&Date.now()-new Date(k.last_seen)<150000);
  const dur=k=>{const m=Math.max(1,Math.round((Date.now()-new Date(k.since))/60000));return m<60?`${m} דק׳`:`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} ש׳`};
- box.innerHTML=`<div class="preshead"><span class="pdot"></span><b>מחוברים עכשיו</b><span class="small">${LIVE.n?`${LIVE.n} באתר כרגע · `:''}${on.length} מהתלמידים שלך</span></div>
+ box.innerHTML=`<div class="preshead"><span class="pdot"></span><b>מחוברים עכשיו</b><span class="small"><span id="liveLine">${coachLiveTxt()}</span> · ${on.length} מהתלמידים שלך</span></div>
  ${on.length?`<div class="preslist">${on.map(k=>`<div class="pres"><b>${esc(k.display_name)}</b><span>${ACTN[k.activity]||'באתר'}</span><small>${esc(k.club)} · כבר ${dur(k)}</small></div>`).join('')}</div>`:'<p class="small" style="margin:4px 0 0">אף תלמיד לא מחובר כרגע.</p>'}`;
  data.forEach(k=>{const td=document.querySelector(`[data-seen="${k.user_id}"]`);if(!td)return;const now=k.last_seen&&Date.now()-new Date(k.last_seen)<150000;td.innerHTML=now?`<span class="seen-now">● ${ACTN[k.activity]||'באתר'}</span>`:seenTxt(k.last_seen)});
  PRES_T=setTimeout(coachPresence,30000)}
@@ -3159,7 +3171,7 @@ async function coachStats(box){if(!box)return;
  const maxV=Math.max(1,...days.map(x=>val(x,'visit')));
  const card=(n,t)=>`<div class="stc"><b>${n}</b><span>${t}</span></div>`;
  box.innerHTML=`<h2 style="font-size:22px;color:var(--ink);margin-top:28px">סטטיסטיקה של האתר</h2>
- <div class="stcards">${card(LIVE.n||'—','מחוברים עכשיו')}${card(today?val(today,'visit'):0,'ביקורים היום')}${card(sum('visit'),'ביקורים ב-14 יום')}${card(d.kids,'ילדים רשומים')}${card(d.active7,'ילדים פעילים השבוע')}${card(d.games7,'משחקי אונליין השבוע')}</div>
+ <div class="stcards">${card(LIVE.n||'0','פעילים עכשיו באתר')}${card(today?val(today,'visit'):0,'ביקורים היום')}${card(sum('visit'),'ביקורים ב-14 יום')}${card(d.kids,'ילדים רשומים')}${card(d.active7,'ילדים פעילים השבוע')}${card(d.games7,'משחקי אונליין השבוע')}</div>
  ${days.length?`<div class="stbars" aria-label="ביקורים לפי יום">${days.map(x=>`<div title="${x}: ${val(x,'visit')} ביקורים"><i style="height:${Math.round(val(x,'visit')/maxV*100)}%"></i><span>${x.slice(8)}/${x.slice(5,7)}</span></div>`).join('')}</div>`:''}
  <table class="st"><thead><tr><th>פעילות (14 יום)</th><th>היום</th><th>סה״כ</th></tr></thead><tbody>${Object.keys(K).map(k=>`<tr><td>${K[k]}</td><td>${today?val(today,k):0}</td><td>${sum(k)}</td></tr>`).join('')}</tbody></table>
  <p class="small">הספירה אנונימית לגמרי: לא נשמרים שמות, כתובות או מזהים של מבקרים — רק מספרים לכל יום.</p>`}
