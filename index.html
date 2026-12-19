@@ -4592,7 +4592,7 @@ const chTxt=t=>esc(t).replace(/(\d+\.(?:\.\.)?[KQRBNOa-h][^\s,;:—]*|\d+½?–\
 const chPhoto=(c,cls)=>`<span class="chph${cls?' '+cls:''}"><i>${c.n}</i><img src="champ-${c.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></span>`;
 function renderChamps(){const box=$('#champsBox');if(CHS.cur)return renderChamp();
  box.innerHTML=`<h1>אלופי העולם בשחמט</h1><p class="small chlead">19 אלופים, מ-1886 ועד היום. לוחצים על אלוף, קוראים את הסיפור שלו ומדפדפים במשחקים החשובים בקריירה שלו.</p>
- <div class="chgrid">${CHAMPS.map(c=>`<button class="chc${c.ch?'':' soon'}" data-c="${c.id}">${chPhoto(c)}<b>${esc(c.name)}</b><small>${c.y}${c.ch?'':' · בקרוב'}</small></button>`).join('')}</div>`}
+ <div class="chgrid">${CHAMPS.map(c=>`<button class="chc${c.ch?'':' soon'}" data-c="${c.id}">${chPhoto(c)}<b>${esc(c.name)}</b><small>${c.y}${c.ch?'':' · בקרוב'}</small></button>`).join('')}</div><p class="chcred">התמונות מתוך <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">ויקישיתוף (Wikimedia Commons)</a>, ברישיונות חופשיים. צילומים: לנארט אוטס (קרלסן), פרנס פטרס (דינג, גוקש) וצלמים נוספים. תודה לכולם!</p>`}
 function chPgn(g){const q=x=>String(x).replace(/"/g,"'");let s=`[Event "${q(g.ev)}"]\n[White "${q(g.w)}"]\n[Black "${q(g.b)}"]\n[Result "${g.res}"]\n\n`;const a=g.san.split(' ');s+=a.map((m,i)=>(i%2?'':(i/2+1)+'. ')+m).join(' ')+' '+g.res;return s}
 function renderChamp(){const box=$('#champsBox'),c=CHAMPS.find(x=>x.id===CHS.cur);if(!c||!c.ch){CHS.cur=null;return renderChamps()}
  CHS.b=[];let gi=0;
@@ -5333,6 +5333,7 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .chpn{display:flex;justify-content:space-between;gap:10px;margin-top:28px;flex-wrap:wrap}
 @media(max-width:600px){.chgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.chph{width:60px;height:60px}.chph i{font-size:21px}.chc b{font-size:12.5px}.chbw{width:100%}.chsec>p{font-size:15.5px}}
 .chb{direction:ltr}
+.chcred{margin:18px 0 0;font-size:12.5px;color:var(--soft);text-align:center}.chcred a{color:inherit;text-decoration:underline}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
