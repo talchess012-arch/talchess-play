@@ -2539,7 +2539,7 @@ function sndLabel(){$('#snd').textContent='צליל: '+(saved.sound?'פועל':'
 $('#snd').onclick=()=>{saved.sound=!saved.sound;save();sndLabel();snd(false)};sndLabel();
 
 /* ---------- board themes ---------- */
-const THEMES=[['עץ','#f0d9b5','#b58863'],['ירוק','#eeeed2','#769656'],['כחול','#dee3e6','#8ca2ad'],['ורוד','#fbe3e8','#d77f96']];
+const THEMES=[['עץ','#efd3a3','#a96b3c'],['ירוק','#eeeed2','#769656'],['כחול','#dee3e6','#8ca2ad'],['ורוד','#fbe3e8','#d77f96']];
 function applyTheme(){const t=THEMES[saved.theme]||THEMES[0];document.documentElement.style.setProperty('--lt',t[1]);document.documentElement.style.setProperty('--dk',t[2]);
  $('#themes').innerHTML=THEMES.map((x,i)=>!themeOk(i)?'':`<button class="sw ${i===saved.theme?'on':''}" data-i="${i}" aria-label="לוח ${x[0]}"><i style="background:${x[1]}"></i><i style="background:${x[2]}"></i><i style="background:${x[2]}"></i><i style="background:${x[1]}"></i></button>`).join('')}
 $('#themes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;saved.theme=+b.dataset.i;save();applyTheme()};
@@ -2677,7 +2677,7 @@ function finish(score,why){
  if(G.done)return;G.done=true;G.result=score;G.why=why;dayBump('g');
  G.delta=rate('g',G.bot.r,60,score);
  if(score===1){saved.wins++;save();setTimeout(()=>fxConfetti(),250)}
- achGame(score);
+ achGame(score);emit('game:end',score);
  if(G.mode==='arena')arenaRecord(score);
  else setTimeout(()=>botSay(pickT(score===1?BOTTALK.lose:score===0?(why==='resign'?BOTTALK.win:BOTTALK.win):BOTTALK.draw),4500),400);
  stars();
@@ -2700,6 +2700,7 @@ function playState(){
  else if(c.in_check()){s.textContent='שח! המלך שלך מאוים — הצילו אותו.';s.classList.add('bad')}
  else s.textContent=c.history().length?'תורך!':'תורך! גררו כלי, או לחצו עליו ואז על המשבצת.';
  const h=c.history();$('#mList').innerHTML=h.map((m,i)=>(i%2?'':`<span class="n">${i/2+1}.</span>`)+`<span>${m}</span>`).join('');$('#mList').scrollTop=1e5;
+ budSync(s,'knight',G.busy&&!G.done);
  $('#undo').disabled=G.busy||h.length<2||G.done;$('#hintP').disabled=G.busy||G.done;$('#resign').disabled=G.done||h.length<2;
 }
 function renderPlay(anim){
@@ -2784,7 +2785,7 @@ const pAv=id=>id==='me'?saved.av:botById(id).av;
 const pFace=id=>{if(id==='me')return avHtml(saved.av);const b=botById(id);return b.img?`<span class="av arimg"><img src="${b.img}" alt=""></span>`:avHtml(b.av)};
 function renderArena(){
  const box=$('#arenaBox'),A=saved.arena;
- const intro=`<h1>טורניר טל-שחמט</h1><p class="small">חמישה סבבים מול חמש דמויות מחשב שאתם בוחרים. ניצחון שווה נקודה, תיקו חצי. שלושת הראשונים מקבלים כוכבים, והמנצח — גביע!</p>`;
+ const intro=`<h1>טורניר טל-שחמט</h1>${budHtml('knight','idle','חמישה סבבים מול דמויות שאתם בוחרים. ניצחון = נקודה, תיקו = חצי. המנצח לוקח <b>גביע</b>!','intro')}`;
  if(!A){if(!arPick)arPick=arDefPick();const n=arPick.length;
   box.innerHTML=intro+`<h2>בחרו 5 יריבים</h2><p class="small">כבר בחרנו בשבילכם יריבים ברמה שלכם. רוצים אתגר? בחרו דמויות חזקות יותר. (נבחרו ${n} מתוך 5)</p><div class="botgrid argrid" id="arGrid">${BOT12.map(b=>`<button class="bcard${arPick.includes(b.id)?' on':''}" data-b="${b.id}" aria-pressed="${arPick.includes(b.id)}"><img src="${botImg(b)}" alt="" loading="lazy"><b>${b.name}</b><small>${b.r}</small></button>`).join('')}</div><div class="row"><button class="btn" id="arDef">ברמה שלי</button><button class="btn go" id="arGo"${n===5?'':' disabled'}>${n===5?'מתחילים טורניר!':`בחרו עוד ${5-n}`}</button></div>`;
   $('#arGrid').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const id=b.dataset.b,i=arPick.indexOf(id);if(i>=0)arPick.splice(i,1);else{if(arPick.length>=5)arPick.shift();arPick.push(id)}renderArena()};
@@ -2845,7 +2846,7 @@ function loadPuz(i){$('#bPuz')._sh=[];P.i=i;P.t0=Date.now();const p=cur();P.c=ne
  const who=P.side==='w'?'הלבן':'השחור',task={m1:'נותן מט במהלך אחד',m2:'נותן מט בשני מהלכים',m3:'נותן מט בשלושה מהלכים',skew:'מוצא שיפוד ומרוויח כלי',disc:'מוצא מתקפה נגלית ומרוויח כלי',fork:'מוצא מזלג ומרוויח כלי',pin:'מוצא ריתוק ומרוויח כלי',cap:'מוצא את האכילה הנכונה'}[p.cat];
  $('#pTitle').textContent=`חידה ${i+1}: ${p.t}`;$('#pzWho').textContent=`תור ${who} · ${CATS[p.cat][0]}`;$('#pzDot').className='dot '+P.side;
  say(`${who} ${task}. מצאו את המהלך!`);renderCats();renderPuz()}
-function say(t,k=''){const s=$('#sPuz');s.className='say '+k;s.textContent=t}
+function say(t,k=''){const s=$('#sPuz');s.className='say '+k;s.textContent=t;budSync(s,'bishop',!k);if(k)emit(k==='ok'?'puzzle:ok':'puzzle:bad')}
 function renderPuz(anim){
  const c=P.c;
  draw($('#bPuz'),{get:s=>c.get(s),flip:P.side==='b',sel:P.sel,targets:P.sel?c.moves({square:P.sel,verbose:true}):[],last:P.last,check:c.in_check()?kingSq(c,c.turn()):null,hint:P.hint,anim,
@@ -2966,7 +2967,7 @@ const RUSHGEN=[["Bk5r/5Qpp/3P4/1pn5/1p6/8/5B1P/R3R2K w - - 1 36","",2,"m1"],["6k
 const R={on:false,score:0,end:0,c:null,side:'w',pool:[],idx:0,sel:null,last:null,lock:false,t:null,it:null,ply:0,miss:0,used:null};
 $('#rzBest').textContent=saved.rushBest;window.__rz=R;
 const RZKIND={m1:'מט במהלך אחד',m2:'מט בשני מהלכים',m3:'מט בשלושה מהלכים',tac:'מצאו את המהלך החזק'};
-function rzSay(t,k=''){const s=$('#sRush');s.className='say '+k;s.textContent=t}
+function rzSay(t,k=''){const s=$('#sRush');s.className='say '+k;s.textContent=t;budSync(s,'queen',false)}
 function rzRender(anim){const c=R.c;if(!c){draw($('#bRush'),{get:()=>null,click:()=>{},canDrag:()=>false});return}
  draw($('#bRush'),{get:s=>c.get(s),flip:R.side==='b',sel:R.sel,targets:R.sel?c.moves({square:R.sel,verbose:true}):[],last:R.last,check:c.in_check()?kingSq(c,c.turn()):null,anim,
   canDrag:sq=>R.on&&!R.lock&&c.turn()===R.side&&(c.get(sq)||{}).color===R.side,click:rzClick,drop:(f,t)=>rzMove(f,t,false)})}
@@ -3078,7 +3079,7 @@ function spark(arr){if(arr.length<2)return '<p class="small">הגרף יופיע
 
 /* ---------- accounts & sync (Supabase) ---------- */
 const SB_URL='https://mkdwwhqlnkqgbluyjtgc.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rZHd3aHFsbmtxZ2JsdXlqdGdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTUwNzUsImV4cCI6MjExMjQ5MTA3NX0.oA1SXRcbICBKl3uNYi1KtjiIxd1Kgv7YD2CUR9zQ_FA',KID_DOMAIN='kids.talchess.org';
-const PROG_KEYS=['ach','fx','acc','day','streak','ranks','xdone','wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
+const PROG_KEYS=['classic','ach','fx','acc','day','streak','ranks','xdone','wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
 const DEF={ach:{},fx:'star',acc:'none',day:null,streak:null,ranks:{},adv:{s:{},crown:0},wins:0,solved:[],learned:[],gr:{r:1000,rd:250,v:.06},pr:{r:1000,rd:250,v:.06},gh:[],ph:[],tStars:0,trophies:0,rushBest:0,arena:null,badges:[]};
 const memStore={};const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]??null}},setItem:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memStore[k]=v}},removeItem:k=>{try{localStorage.removeItem(k)}catch(e){delete memStore[k]}}};
 try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'talchess-auth',storage:safeStorage}})}catch(e){sb=null}
@@ -4270,7 +4271,7 @@ function renderAcademy(){
 const XIDS=['board','r','b','q','n','k','p','special','check','open','value','fork','pin','skewer','mates'];
 function renderCourse(){
  const box=$('#courseBox'),n=LESSONS.filter(l=>saved.badges.includes(l.id)).length;
- box.innerHTML=`<h1>חברים על הלוח</h1><p class="small">הקורס של טל-שחמט: במסלול הראשון כל כלי מציג את עצמו ומראה איך הוא זז, במסלול השני לומדים לנצח משחקים, ובמסלול השלישי — את הטריקים של האלופים. בסוף כל שיעור מקבלים תג. השלמתם ${n} מתוך ${LESSONS.length} שיעורים.</p>
+ box.innerHTML=`<h1>חברים על הלוח</h1>${budHtml('queen',n?'idle':'happy',n?`כבר השלמתם <b>${n} מתוך ${LESSONS.length}</b> שיעורים. בסוף כל שיעור מחכה תג. ממשיכים?`:`שלום! אני מלכת הלוח. כאן כל כלי מציג את עצמו, ואחר כך לומדים לנצח. בסוף כל שיעור מקבלים <b>תג</b>.`,'intro')}
  <div class="cast">${Object.keys(CAST).map(k=>`<figure>${chHtml(k,'bounce')}<figcaption>${CAST[k].name}</figcaption></figure>`).join('')}</div>
  ${[['basic','מסלול ראשון: מכירים את הכלים','לגילאי 5–7: כל כלי מציג את עצמו'],['mid','מסלול שני: מנצחים משחקים','רישום, תיקו, מטים בסיסיים ומלכודות'],['adv','מסלול שלישי: למתקדמים','טקטיקות, תבניות מט ופתיחות — כמו אלופים']].map(([tr,h,sub])=>{const ls=LESSONS.filter(l=>(l.track||'basic')===tr);return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="lessons">${ls.map(l=>{const i=LESSONS.indexOf(l),done=saved.badges.includes(l.id);const xd=(saved.xdone||[]).includes(l.id),xo=PREM.state==='active';return `<div class="lwrap"><button class="lcard open" data-l="${l.id}">${chHtml(l.k)}<b>${i+1}. ${l.t}</b><span>${l.d}</span>${done?'<em>הושלם ✓</em>':'<em>לשיעור</em>'}</button>${XIDS.includes(l.id)?`<button class="lx ${xo?'':'locked'}" data-x="${l.id}">${xd?'✓ ':''}תרגילים למתקדמים${xo?'':' 🔒'}</button>`:''}</div>`}).join('')}</div>`}).join('')}
  <a class="acteaser" href="#academy"><span class="ic">✦</span><div><b>האקדמיה של טל-שחמט</b><small>לשחקנים מדורגים: ${acadSummary()}, ותחרות חידות שבועית · למנויים</small></div><em>לאקדמיה ←</em></a>`;
@@ -5290,7 +5291,7 @@ function rkMerge(d){if(!d)return;saved.ranks=saved.ranks||{};for(const k in d){c
 function renderRanks(){const box=$('#rkBox');if(!box)return;
  if(RKX.i>=0)return rkPaint();
  const n=starTotal(),cur=rkCur();
- box.innerHTML=`<h1>דרגות שחמט</h1><p class="small">אוספים כוכבים באתר, ניגשים למבחן, ומקבלים דרגה ותעודה. כל מבחן: ${RK_N} שאלות, עוברים עם ${RK_PASS} תשובות נכונות. אפשר לנסות שוב כמה שרוצים.</p>
+ box.innerHTML=`<h1>דרגות שחמט</h1>${budHtml('rook','idle',`אוספים כוכבים, ניגשים למבחן ומקבלים דרגה ותעודה! ${RK_N} שאלות, עוברים עם <b>${RK_PASS}</b>. אפשר לנסות שוב כמה שרוצים.`,'intro')}
  <div class="rkme">${rkFigImg(cur,'big')}<div><span class="small">הדרגה שלי</span><b>${rkName(cur)}</b><span class="small">★ ${n} כוכבים</span></div></div>
  <div class="rklist">${RANKS.map((r,i)=>{const pass=saved.ranks&&saved.ranks[i],next=i===cur+1,ok=n>=r[0];
   const st=pass?`<span class="rkok">✓ עברתם · ${pass.s}/${pass.n} · ${fmtDate(pass.d)}</span><span class="rkbtns"><button class="btn" data-cert="${i}">התעודה שלי</button>${pass.s<pass.n?`<button class="btn" data-ex="${i}">שיפור ציון</button>`:''}</span>`
@@ -5310,7 +5311,7 @@ function rkPaint(){const box=$('#rkBox');if(!box)return;const X=RKX;
  <div class="rkdots">${X.qs.map((_,j)=>`<i class="${X.ans[j]===true?'ok':X.ans[j]===false?'no':j===X.qi?'now':''}"></i>`).join('')}</div>
  <div class="qpbar"><span class="dot ${side}"></span><b>תור ${side==='w'?'הלבן':'השחור'}</b><span class="small">${esc(q.p||'')}</span></div>
  <div class="wrap rkwrap"><div class="board" id="bRk"></div></div>
- <div id="rkFb">${last===undefined?'<p class="small">גוררים או לוחצים על כלי ואז על המשבצת</p>':`<div class="say ${last?'ok':'bad'}">${last?'נכון! 🎉':`לא הפעם. התשובה:&nbsp;<bdi dir="ltr"><b>${esc(X.sol||'')}</b></bdi>`}</div><div class="row"><button class="btn go" id="rkNx">${X.qi+1<X.qs.length?'לשאלה הבאה':'לתוצאות'}</button></div>`}</div>
+ <div id="rkFb">${last===undefined?budHtml('rook','think','מה המהלך הכי טוב? גוררים או לוחצים על כלי ואז על המשבצת.'):`${budHtml('rook',last?'happy':'oops',last?'נכון! 🎉 ככה עושים את זה.':`לא הפעם. התשובה:&nbsp;<bdi dir="ltr"><b>${esc(X.sol||'')}</b></bdi>`,'react')}<div class="row"><button class="btn go" id="rkNx">${X.qi+1<X.qs.length?'לשאלה הבאה':'לתוצאות'}</button></div>`}</div>
  <div class="row"><button class="btn" id="rkQuit">יציאה מהמבחן</button></div>`;
  rkBoard();
  if($('#rkNx'))$('#rkNx').onclick=()=>{X.qi++;X.sel=null;X.mv=null;X.sol='';if(X.qi<X.qs.length)X.c=new Chess(X.qs[X.qi].f);rkPaint()};
@@ -5352,6 +5353,36 @@ function rkCert(i){const p=saved.ranks&&saved.ranks[i];if(!p)return;
  $('#ctX').onclick=close;$('#ctP').onclick=()=>window.print();
 }
 function rkNextTxt(n){const i=rkCur()+1,nx=RANKS[i];if(!nx)return 'הגעת לדרגה הגבוהה ביותר — מלך!';if(n<nx[0])return `עוד ${nx[0]-n} כוכבים כדי לגשת למבחן דרגת ${nx[1]}`;if(!rkCanTry(i))return 'למבחן המלך צריך 10/10 בכל המבחנים הקודמים — אפשר לשפר ציון';return `מוכנים! ניגשים למבחן דרגת ${nx[1]}`}
+/* ===== cast: companion characters with roles, moods and events =====
+   CREW[id].img[mood] may point to a mood-specific picture later (e.g. 'fig-bishop-happy.webp'); until then the base figure is used
+   and the mood shows through motion + a small emoji. */
+var CREW={
+ knight:{n:'ניצן הפרש',role:'משחק וטקטיקה',img:{}},
+ bishop:{n:'רוני הרץ',role:'חידות',img:{}},
+ queen:{n:'מלכת הלוח',role:'שיעורים ומירוץ',img:{}},
+ rook:{n:'צביקה הצריח',role:'היעד היומי ודרגות',img:{}},
+ pawn:{n:'פיפי החייל',role:'מתחילים ומשימות',img:{}},
+ king:{n:'המלך עוזי',role:'מברך בהצלחות גדולות',img:{}}};
+var MOODE={idle:'',think:'🤔',happy:'🎉',oops:'😅',wow:'🤩'};
+function castImg(ch,mood){const c=CREW[ch]||CREW.pawn;return (c.img&&c.img[mood])||`fig-${ch}-w.webp`}
+function budHtml(ch,mood,html,cls=''){mood=mood||'idle';
+ return `<div class="bud ${cls}" data-mood="${mood}" data-ch="${ch}"><span class="budf"><img src="${castImg(ch,mood)}" alt="${CREW[ch]?CREW[ch].n:''}" draggable="false"><i class="budm">${MOODE[mood]||''}</i></span><div class="budb">${html}</div></div>`}
+// render a buddy into a host element; restarts the reaction animation only when the mood changes
+function budSet(el,ch,mood,html){if(!CREW)return;if(typeof el==='string')el=$(el);if(!el)return;mood=mood||'idle';
+ const b=el.querySelector(':scope>.bud');
+ if(b&&b.dataset.ch===ch){b.querySelector('.budb').innerHTML=html;if(b.dataset.mood!==mood){b.dataset.mood=mood;const im=b.querySelector('.budf img');im.src=castImg(ch,mood);b.querySelector('.budm').textContent=MOODE[mood]||'';b.classList.remove('react');void b.offsetWidth;b.classList.add('react')}return}
+ el.innerHTML=budHtml(ch,mood,html,'react')}
+// turn a plain status box (text + ok/bad class, set by existing code) into a buddy bubble
+function budSync(el,ch,think){if(!CREW)return;if(typeof el==='string')el=$(el);if(!el)return;if(!el.classList.contains('budhost'))el.classList.add('budhost');
+ const raw=el._raw!==undefined&&el.querySelector(':scope>.bud')&&el.textContent===el._shown?el._raw:el.textContent;
+ const mood=el.classList.contains('ok')?'happy':el.classList.contains('bad')?'oops':think?'think':'idle';
+ el._raw=raw;budSet(el,ch,mood,esc(raw));el._shown=el.textContent}
+/* tiny event bus: emit('puzzle:ok') / on('game:end',fn) */
+var BUS={};
+function on(ev,fn){BUS=BUS||{};(BUS[ev]=BUS[ev]||[]).push(fn)}
+function emit(ev,d){if(!BUS)return;(BUS[ev]||[]).forEach(f=>{try{f(d)}catch(e){}})}
+// hooks for future reactions (sounds, animations, other characters)
+on('game:end',()=>{});
 /* ===== homework: instructor assignments + club report ===== */
 let HW=[],HWA={club:'',clubs:null,kids:null,prog:null,list:null,sel:[],cat:'',n:5,title:'',due:'',busy:false,sure:''};
 const hwDay=(d=0)=>{const x=new Date(Date.now()+d*864e5);return x.toISOString().slice(0,10)};
@@ -5370,7 +5401,7 @@ function hwBanner(){if(typeof dPaint==='function')dPaint()}
 function renderTasks(){const box=$('#hwBox');if(!box)return;
  if(!me||me.role!=='kid'){box.innerHTML='<h1>המשימות שלי</h1><p>כאן יופיעו משימות מהמדריך. צריך להתחבר עם שם המשתמש מהחוג.</p><a class="btn go" href="#login">כניסה</a>';return}
  if(!HW.length){box.innerHTML='<h1>המשימות שלי</h1><p>אין כרגע משימות. כל הכבוד! אפשר להמשיך <a href="#course">בקורס</a> או <a href="#puzzles">בחידות</a>.</p>';return}
- box.innerHTML=`<h1>המשימות שלי</h1><p class="small">משימות שהמדריך נתן לכם. כל שיעור וכל חידה שתסיימו יסומנו כאן אוטומטית, והמדריך יראה את זה.</p>${HW.map(a=>{const [d,n]=hwProg(a,saved.badges,saved.solved),done=d>=n,late=a.due&&a.due<hwDay()&&!done;
+ box.innerHTML=`<h1>המשימות שלי</h1>${budHtml('pawn','idle','אלה המשימות מהמדריך! כל שיעור וכל חידה שתסיימו יסומנו כאן לבד, והמדריך יראה את זה.','intro')}${HW.map(a=>{const [d,n]=hwProg(a,saved.badges,saved.solved),done=d>=n,late=a.due&&a.due<hwDay()&&!done;
   return `<div class="hwcard ${done?'done':''}"><div class="hwtop"><b>${esc(a.title)}</b><span class="small">${done?'✓ הושלם':a.due?`${late?'⚠ ':''}עד ${fmtDate(a.due)}`:''}</span></div><div class="prog"><i style="width:${Math.round(d/n*100)}%"></i></div>
   ${a.items.map(it=>{if(it.t==='l'){const ok=saved.badges.includes(it.id);return `<div class="hwit ${ok?'ok':''}"><span>${ok?'✓':'○'} ${esc(hwItemTxt(it))}</span>${ok?'':`<button class="btn" data-les="${esc(it.id)}">לשיעור</button>`}</div>`}
    if(it.t==='p'){const k=it.ids.filter(x=>saved.solved.includes(x)).length;return `<div class="hwit ${k>=it.ids.length?'ok':''}"><span>${k>=it.ids.length?'✓':'○'} ${esc(hwItemTxt(it))} · ${k}/${it.ids.length}</span><span class="hwpz">${it.ids.map((x,j)=>`<button class="hwp ${saved.solved.includes(x)?'ok':''}" data-pz="${esc(x)}">${j+1}</button>`).join('')}</span></div>`}return ''}).join('')}</div>`}).join('')}`;
@@ -5539,16 +5570,17 @@ let RWTAB='medals';
 function renderRewards(){const box=$('#rwBox');if(!box)return;achCheck();const got=Object.keys(saved.ach||{}).length,s=starTotal();
  const tabs=`<div class="seg rwtabs"><button class="btn${RWTAB==='medals'?' on':''}" data-t="medals">🏅 מדליות ${got}/${ACH.length}</button><button class="btn${RWTAB==='shop'?' on':''}" data-t="shop">🎁 חנות הכוכבים</button></div>`;
  let body='';
- if(RWTAB==='medals'){body=`<p class="small">מדליות מקבלים על דברים מיוחדים: מט עם פרש, ניצחון בלי מלכה, רצף ימים ועוד. כל מדליה פותחת גם פריטים בחנות.</p><div class="medals">${ACH.map(a=>{const d=saved.ach&&saved.ach[a[0]];return `<div class="medal ${d?'got':''}"><span class="mi">${d?a[1]:'🔒'}</span><b>${esc(a[2])}</b><small>${esc(a[3])}</small>${d?`<em>${fmtDate(d)}</em>`:''}</div>`}).join('')}</div>`}
+ if(RWTAB==='medals'){body=`${budHtml('king','idle','מדליות מקבלים על דברים מיוחדים: מט עם פרש, ניצחון בלי מלכה, רצף ימים... כל מדליה פותחת גם פריטים בחנות!','intro')}<div class="medals">${ACH.map(a=>{const d=saved.ach&&saved.ach[a[0]];return `<div class="medal ${d?'got':''}"><span class="mi">${d?a[1]:'🔒'}</span><b>${esc(a[2])}</b><small>${esc(a[3])}</small>${d?`<em>${fmtDate(d)}</em>`:''}</div>`}).join('')}</div>`}
  else{const card=(id,kind,on,ok,need,prev,name)=>`<button class="shopit ${on?'on':''} ${ok?'':'lock'}" data-k="${kind}" data-id="${id}"${ok?'':' aria-disabled="true"'}>${prev}<b>${esc(name)}</b><small>${on?'✓ בשימוש':ok?'לבחירה':'🔒 '+need}</small></button>`;
-  body=`<p class="small">פריטים נפתחים כשצוברים כוכבים, מדליות ודרגות. הכוכבים לא יורדים, אז לא מפסידים כלום! יש לך ★ ${s} ו-${got} מדליות.</p>
+  body=`${budHtml('king','happy',`פריטים נפתחים כשצוברים כוכבים, מדליות ודרגות. הכוכבים לא יורדים! יש לך <b>★ ${s}</b> ו-<b>${got} מדליות</b>.`,'intro')}
   <h2 class="cbh">לוח המשחק</h2><div class="shopg">${[[0,...THEMES[0],{s:0}],[1,...THEMES[1],{s:0}],[2,...THEMES[2],{s:0}],[3,...THEMES[3],{s:0}],...SHOP_THEMES].map(t=>card(t[0],'th',(saved.theme|0)===t[0],shopOk(t[4]),shopNeed(t[4]),`<span class="tprev" style="--l:${t[2]};--d:${t[3]}"></span>`,t[1])).join('')}</div>
+  <h2 class="cbh">סגנון הכלים</h2><div class="shopg">${[['wood','כלי עץ'],['classic','כלים קלאסיים']].map(([id,nm])=>card(id,'pcs',(saved.classic?'classic':'wood')===id,true,'',`<span class="pcsprev ${id==='classic'?'cl':''}"><i class="pc wn"></i><i class="pc bn"></i></span>`,nm)).join('')}</div>
   <h2 class="cbh">אפקט כשאוכלים כלי</h2><div class="shopg">${SHOP_FX.map(f=>card(f[0],'fx',(saved.fx||'star')===f[0],shopOk(f[3]),shopNeed(f[3]),`<span class="fxprev">${f[1]}</span>`,f[2])).join('')}</div>
   <h2 class="cbh">אביזר לדמות שלי</h2><div class="shopg">${SHOP_ACC.map(a=>card(a[0],'acc',(saved.acc||'none')===a[0],shopOk(a[3]),shopNeed(a[3]),`<span class="accprev">${a[1]?avHtml(saved.av,'big').replace(/<\/span>$/,`<b class="acc">${a[1]}</b></span>`):avHtml(saved.av,'big')}</span>`,a[2])).join('')}</div>`}
  box.innerHTML=`<h1>מדליות וחנות</h1>${tabs}${body}`;
  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{RWTAB=b.dataset.t;renderRewards()});
  box.querySelectorAll('.shopit').forEach(b=>b.onclick=()=>{if(b.classList.contains('lock')){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return}
-  const k=b.dataset.k,id=b.dataset.id;if(k==='th'){saved.theme=+id;applyTheme()}else if(k==='fx')saved.fx=id;else saved.acc=id;save();stars();renderRewards();
+  const k=b.dataset.k,id=b.dataset.id;if(k==='pcs'){saved.classic=id==='classic';pcsApply()}else if(k==='th'){saved.theme=+id;applyTheme()}else if(k==='fx')saved.fx=id;else saved.acc=id;save();stars();renderRewards();
   if(k==='fx'){const f=SHOP_FX.find(x=>x[0]===id);toast(`האפקט "${f[2]}" יופיע כשתאכלו כלי`)}});
 }
 /* night sky in the evening */
@@ -5556,6 +5588,9 @@ function nightSet(){const h=+new Date().toLocaleString('en-US',{hour:'numeric',h
 nightSet();setInterval(nightSet,10*60000);
 applyTheme();
 stars();
+
+function pcsApply(){document.documentElement.classList.toggle('classic',!!saved.classic)}
+pcsApply();
 
 function route(){
  const hq=location.hash.startsWith('#quiz='),hp=location.hash.startsWith('#plan=');let v=hq?'quiz':hp?'plan':['home','adv','advl','course','academy','acad','lesson','play','analysis','events','champs','online','comp','arena','puzzles','rush','me','login','coach','quiz','quizhost','teach','ranks','tasks','hwadm','rewards'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
@@ -6676,6 +6711,66 @@ html.night[data-bg] body::before{background:
 html.night[data-bg] body::after{background:radial-gradient(60px 60px at 88% 9%,#fff4c4 40%,rgba(255,244,196,.25) 55%,transparent 72%)}
 html.night .secth h2,html.night .secth span,html.night .homenote,html.night main>.view>.wrap .bar,html.night main>.view>.wrap .bar .who,html.night .lsbar{color:#f3ead8}
 html.night .secth span,html.night .homenote{opacity:.8}
+html:not(.classic) .pc.wp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd3AiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJNMjIuNSA5Yy0yLjIxIDAtNCAxLjc5LTQgNCAwIC44OS4yOSAxLjcxLjc4IDIuMzhDMTcuMzMgMTYuNSAxNiAxOC41OSAxNiAyMWMwIDIuMDMuOTQgMy44NCAyLjQxIDUuMDMtMyAxLjA2LTcuNDEgNS41NS03LjQxIDEzLjQ3aDIzYzAtNy45Mi00LjQxLTEyLjQxLTcuNDEtMTMuNDcgMS40Ny0xLjE5IDIuNDEtMyAyLjQxLTUuMDMgMC0yLjQxLTEuMzMtNC41LTMuMjgtNS42Mi40OS0uNjcuNzgtMS40OS43OC0yLjM4IDAtMi4yMS0xLjc5LTQtNC00eiIgZmlsbD0idXJsKCNnd3ApIiBzdHJva2U9IiM0YTJhMTIiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=')}
+html:not(.classic) .pc.wb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd2IiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzRhMmExMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGcgZmlsbD0idXJsKCNnd2IpIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy4zOS0uOTcgMTAuMTEuNDMgMTMuNS0yIDMuMzkgMi40MyAxMC4xMSAxLjAzIDEzLjUgMiAwIDAgMS42NS41NCAzIDItLjY4Ljk3LTEuNjUuOTktMyAuNS0zLjM5LS45Ny0xMC4xMS40Ni0xMy41LTEtMy4zOSAxLjQ2LTEwLjExLjAzLTEzLjUgMS0xLjM1NC40OS0yLjMyMy40Ny0zLS41IDEuMzU0LTEuOTQgMy0yIDMtMnoiLz48cGF0aCBkPSJNMTUgMzJjMi41IDIuNSAxMi41IDIuNSAxNSAwIC41LTEuNSAwLTIgMC0yIDAtMi41LTIuNS00LTIuNS00IDUuNS0xLjUgNi0xMS41LTUtMTUuNS0xMSA0LTEwLjUgMTQtNSAxNS41IDAgMC0yLjUgMS41LTIuNSA0IDAgMC0uNS41IDAgMnoiLz48cGF0aCBkPSJNMjUgOGEyLjUgMi41IDAgMSAxLTUgMCAyLjUgMi41IDAgMSAxIDUgMHoiLz48L2c+PHBhdGggZD0iTTE3LjUgMjZoMTBNMTUgMzBoMTVtLTcuNS0xNC41djVNMjAgMThoNSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+html:not(.classic) .pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd24iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzRhMmExMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')}
+html:not(.classic) .pc.wr{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd3IiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJ1cmwoI2d3cikiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjNGEyYTEyIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNOSAzOWgyN3YtM0g5djN6bTMtM3YtNGgyMXY0SDEyem0tMS0yMlY5aDR2Mmg1VjloNXYyaDVWOWg0djUiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTM0IDE0bC0zIDNIMTRsLTMtMyIvPjxwYXRoIGQ9Ik0zMSAxN3YxMi41SDE0VjE3IiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0zMSAyOS41bDEuNSAyLjVoLTIwbDEuNS0yLjUiLz48cGF0aCBkPSJNMTEgMTRoMjMiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+html:not(.classic) .pc.wq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd3EiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJ1cmwoI2d3cSkiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjNGEyYTEyIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNOCAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6bTE2LjUtNC41YTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHpNNDEgMTJhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek0xNiA4LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek0zMyA5YTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHoiLz48cGF0aCBkPSJNOSAyNmM4LjUtMS41IDIxLTEuNSAyNyAwbDItMTItNyAxMVYxMWwtNS41IDEzLjUtMy0xNS0zIDE1LTUuNS0xNFYyNUw3IDE0bDIgMTJ6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEuNSAzMGMzLjUtMSAxOC41LTEgMjIgME0xMiAzMy41YzYtMSAxNS0xIDIxIDAiIGZpbGw9Im5vbmUiLz48L2c+PC9zdmc+')}
+html:not(.classic) .pc.wk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd2siIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzRhMmExMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSJ1cmwoI2d3aykiIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTExLjUgMzdjNS41IDMuNSAxNS41IDMuNSAyMSAwdi03czktNC41IDYtMTAuNWMtNC02LjUtMTMuNS0zLjUtMTYgNFYyN3YtMy41Yy0zLjUtNy41LTEzLTEwLjUtMTYtNC0zIDYgNSAxMCA1IDEwVjM3eiIgZmlsbD0idXJsKCNnd2spIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==')}
+html:not(.classic) .pc.bp{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYnAiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGZpbGw9InVybCgjZ2JwKSIgZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzFhMGQwNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==')}
+html:not(.classic) .pc.bb{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYmIiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMWEwZDA0IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZyBmaWxsPSJ1cmwoI2diYikiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNmM2Q3YTYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+')}
+html:not(.classic) .pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYm4iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMWEwZDA0IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiNmM2Q3YTYiIHN0cm9rZT0iI2YzZDdhNiIvPjxwYXRoIGQ9Ik0yNC41NSAxMC40bC0uNDUgMS40NS41LjE1YzMuMTUgMSA1LjY1IDIuNDkgNy45IDYuNzVTMzUuNzUgMjkuMDYgMzUuMjUgMzlsLS4wNS41aDIuMjVsLjA1LS41Yy41LTEwLjA2LS44OC0xNi44NS0zLjI1LTIxLjM0LTIuMzctNC40OS01Ljc5LTYuNjQtOS4xOS03LjE2bC0uNTEtLjF6IiBmaWxsPSIjZjNkN2E2IiBzdHJva2U9Im5vbmUiLz48L2c+PC9zdmc+')}
+html:not(.classic) .pc.br{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYnIiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9InVybCgjZ2JyKSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMxYTBkMDQiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNmM2Q3YTYiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=')}
+html:not(.classic) .pc.bq{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYnEiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9InVybCgjZ2JxKSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMxYTBkMDQiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmM2Q3YTYiLz48L2c+PC9zdmc+')}
+html:not(.classic) .pc.bk{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYmsiIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMWEwZDA0IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjIuNSAxMS42M1Y2IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0idXJsKCNnYmspIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9InVybCgjZ2JrKSIvPjxwYXRoIGQ9Ik0yMCA4aDUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMzIgMjkuNXM4LjUtNCA2LjAzLTkuNjVDMzQuMTUgMTQgMjUgMTggMjIuNSAyNC41bC4wMSAyLjEtLjAxLTIuMUMyMCAxOCA5LjkwNiAxNCA2Ljk5NyAxOS44NWMtMi40OTcgNS42NSA0Ljg1MyA5IDQuODUzIDkiIHN0cm9rZT0iI2YzZDdhNiIvPjxwYXRoIGQ9Ik0xMS41IDMwYzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMCIgc3Ryb2tlPSIjZjNkN2E2Ii8+PC9nPjwvc3ZnPg==')}
+
+
+/* ---- carved wood board ---- */
+html:not(.classic){--fw:clamp(8px,1.15vw,13px)}
+html:not(.classic) .sq{background-image:
+ linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.05)),
+ repeating-linear-gradient(100deg,rgba(255,255,255,.075) 0 3px,rgba(90,50,10,.06) 3px 7px,rgba(255,255,255,.04) 7px 11px,rgba(90,50,10,.075) 11px 13px,rgba(255,255,255,.02) 13px 17px)}
+html:not(.classic) .sq.d{background-image:
+ linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.08)),
+ repeating-linear-gradient(100deg,rgba(255,220,170,.06) 0 3px,rgba(40,15,0,.09) 3px 7px,rgba(255,220,170,.05) 7px 10px,rgba(40,15,0,.08) 10px 13px,rgba(255,220,170,.03) 13px 17px)}
+html:not(.classic) main .board:not(.mini){border-radius:8px;
+ box-shadow:0 0 0 2px #2e1a0a,0 0 0 3px #d9ad6c,0 0 0 calc(var(--fw) + 1px) #7a4a26,0 0 0 calc(var(--fw) + 2px) #a36d3e,0 0 0 calc(var(--fw) + 5px) #3f230e,0 26px 46px -14px rgba(40,20,5,.6);
+ margin:calc(var(--fw) + 6px)}
+html:not(.classic) .heroboard .board,html:not(.classic) .daily .board{box-shadow:0 0 0 2px #2e1a0a,0 0 0 7px #7a4a26,0 0 0 9px #3f230e,10px 18px 22px -6px rgba(40,20,5,.5)}
+html:not(.classic) .sq .pc{filter:drop-shadow(0 2px 1.2px rgba(30,12,0,.5))}
+html:not(.classic) .sq :is(.pc.bk,.pc.bq,.pc.br,.pc.bb,.pc.bn,.pc.bp){filter:drop-shadow(0 0 1px rgba(255,236,205,.75)) drop-shadow(0 2px 1.2px rgba(30,12,0,.5))}
+html:not(.classic) .co{text-shadow:0 1px 0 rgba(255,255,255,.35);opacity:.8}
+html:not(.classic) .sq.d .co{text-shadow:0 -1px 0 rgba(0,0,0,.35)}
+/* ---- companion bubbles (cast) ---- */
+.say.budhost{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0}
+.bud{display:flex;align-items:flex-end;gap:8px;margin:4px 0 6px}
+.budf{position:relative;flex:none;width:64px;height:78px;display:flex;align-items:flex-end;justify-content:center}
+.budf img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 6px 5px rgba(60,30,0,.28));transform-origin:50% 100%}
+.budm{position:absolute;top:-4px;inset-inline-end:-6px;font-style:normal;font-size:20px;line-height:1}
+.budb{position:relative;flex:1;background:#fff;border:2px solid #eadfcd;border-radius:16px;padding:8px 12px;font-size:15.5px;line-height:1.4;color:#3b2a1a;box-shadow:0 3px 0 #eadfcd;margin-bottom:8px}
+.budb::after{content:"";position:absolute;inset-inline-start:-10px;bottom:12px;border:8px solid transparent;border-inline-end-color:#fff;border-inline-start:0}
+.budb::before{content:"";position:absolute;inset-inline-start:-13px;bottom:11px;border:9px solid transparent;border-inline-end-color:#eadfcd;border-inline-start:0}
+.bud[data-mood=happy] .budb{background:#f0fdf4;border-color:#86efac;box-shadow:0 3px 0 #86efac}.bud[data-mood=happy] .budb::after{border-inline-end-color:#f0fdf4}.bud[data-mood=happy] .budb::before{border-inline-end-color:#86efac}
+.bud[data-mood=oops] .budb{background:#fff7ed;border-color:#fdba74;box-shadow:0 3px 0 #fdba74}.bud[data-mood=oops] .budb::after{border-inline-end-color:#fff7ed}.bud[data-mood=oops] .budb::before{border-inline-end-color:#fdba74}
+.bud[data-mood=idle] .budf img{animation:bidle 3.2s ease-in-out infinite}
+.bud[data-mood=think] .budf img{animation:bthink 2.6s ease-in-out infinite}
+.bud.react[data-mood=happy] .budf img{animation:bhappy .9s cubic-bezier(.3,1.6,.5,1)}
+.bud.react[data-mood=oops] .budf img{animation:boops .7s ease-in-out}
+.bud.react .budm{animation:bpop .5s cubic-bezier(.3,1.6,.5,1)}
+.bud.react .budb{animation:bpop .35s ease-out}
+@keyframes bidle{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+@keyframes bthink{0%,100%{transform:rotate(0)}30%{transform:rotate(-5deg)}70%{transform:rotate(4deg)}}
+@keyframes bhappy{0%{transform:none}35%{transform:translateY(-18px) rotate(-8deg) scale(1.06)}60%{transform:scale(1.05,.94)}80%{transform:translateY(-5px) rotate(4deg)}100%{transform:none}}
+@keyframes boops{0%,100%{transform:none}20%{transform:rotate(9deg)}40%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}80%{transform:rotate(-2deg)}}
+@keyframes bpop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
+.bud.intro{margin:6px 0 14px}.bud.intro .budf{width:76px;height:92px}
+@media(max-width:520px){.budf{width:54px;height:66px}.budb{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.bud .budf img,.bud .budm,.bud .budb{animation:none!important}}
+.pcsprev{display:flex;gap:2px;width:72px;height:40px;background:#c98a52;border-radius:8px;padding:2px}.pcsprev .pc{position:relative;width:34px;height:34px;background-size:100% 100%}
+html:not(.classic) .pcsprev.cl .pc.wn,html.classic .pcsprev.cl .pc.wn{filter:none}
+
+.pcsprev.cl .pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')!important}.pcsprev:not(.cl) .pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd24iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzRhMmExMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')!important}
+.pcsprev.cl .pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')!important}.pcsprev:not(.cl) .pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYm4iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMWEwZDA0IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiNmM2Q3YTYiIHN0cm9rZT0iI2YzZDdhNiIvPjxwYXRoIGQ9Ik0yNC41NSAxMC40bC0uNDUgMS40NS41LjE1YzMuMTUgMSA1LjY1IDIuNDkgNy45IDYuNzVTMzUuNzUgMjkuMDYgMzUuMjUgMzlsLS4wNS41aDIuMjVsLjA1LS41Yy41LTEwLjA2LS44OC0xNi44NS0zLjI1LTIxLjM0LTIuMzctNC40OS01Ljc5LTYuNjQtOS4xOS03LjE2bC0uNTEtLjF6IiBmaWxsPSIjZjNkN2E2IiBzdHJva2U9Im5vbmUiLz48L2c+PC9zdmc+')!important}
 </style>
 </body>
 </html>
