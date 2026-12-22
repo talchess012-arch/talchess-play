@@ -3056,24 +3056,26 @@ function renderHome(){
   ['#rush','orange','#ff7a1a','queen','pawn','knight','מירוץ חידות','שלוש דקות, חידות שהולכות ומתקשות. מצליחים לשבור את השיא?',`השיא שלך: ${saved.rushBest}`,0,'']];
  const ladder=RANKS.map((r,i)=>{const got=rkPassed(i),nowR=i===rki;return `<div class="${got?'got':''} ${nowR?'now':''}">${cg(CGN[r[2]])}${r[1]}<br><small>${r[0]}★</small></div>`}).join('');
  const nextR=RANKS[rki+1];
- $('#home2').innerHTML=`
+ const map=wmOn();
+ $('#home2').innerHTML=`${map?`${wmHtml()}
+ ${dHtml()}`:`
  <div class="hero2">
   <div><span class="livecnt" hidden><i></i><b></b></span><h1>${hi}</h1><p class="sub">${sub}${ios?' טיפ: כדי להתקין כאפליקציה, לחצו על "שיתוף" ואז "הוסף למסך הבית".':''}</p>
-   <div class="cta"><a class="p" href="#adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>${adv?'להמשיך בהרפתקה':'יוצאים להרפתקה'}</a><a href="#play"><svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor"/></svg>משחק מהיר</a></div>
+   <div class="cta"><a class="p" href="#adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>${adv?'להמשיך בהרפתקה':'יוצאים להרפתקה'}</a><a href="#play"><svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor"/></svg>משחק מהיר</a><button type="button" class="wmon" id="wmOn">🗺 תצוגת מפה</button></div>
    <div class="rcards"><div class="rcard"><span>דירוג משחקים</span><b>${saved.gh.length?rTxt(saved.gr):'—'}</b><em>${saved.gh.length?saved.gh.length+' משחקים מדורגים':'שחקו כדי לקבל דירוג'}</em></div><div class="rcard"><span>דירוג חידות</span><b>${saved.ph.length?rTxt(saved.pr):'—'}</b><em>${saved.ph.length?saved.ph.length+' חידות מדורגות':'פתרו כדי לקבל דירוג'}</em></div><div class="rcard"><span>כוכבים</span><b>★ ${n}</b><em>דרגה: ${rk[1]}</em></div></div></div>
   <a class="heroboard" href="#course" aria-label="לקורס"><span class="hcap" id="hcap">מט הסנדלרים</span><div class="board" id="bHero"></div>${cg('pawn','heroguy g1')}${cg('knight','heroguy g2')}</a>
  </div>
- ${dHtml()}
+ ${dHtml()}`}
  <div class="dailyrow">
   <a class="daily" href="#puzzles" id="dailyGo"><div class="board" id="bDaily"></div><div><b>חידת היום: ${esc(dp.t)} ${dDone?'✓':''}</b><span>${CATS[dp.cat][0]} · ${esc(dp.t)}. ${dp.f.split(' ')[1]==='w'?'הלבן':'השחור'} משחק.</span><br><em>${dDone?'פתרתם! עוד אחת?':'לפתור עכשיו'}</em></div></a>
   <a class="daily" href="#ranks" style="grid-template-columns:1fr"><div><b>הדרגה שלי: ${rk[1]}</b><span>${rkNextTxt(n)}</span><div class="ladder2">${ladder}</div></div></a>
  </div>
- <div class="secth"><h2>מה משחקים היום?</h2><span>בחרו מסלול — כל הצלחה שווה כוכבים</span></div>
- <div class="modes2">${M.map(m=>`<a class="m2" href="${m[0]}" style="--c:${m[2]}"><div class="art">${m[10]?`<span class="tagn">${m[10]}</span>`:''}<span class="plat" aria-hidden="true"></span>${m[4]?cg(m[4],'b'):''}${m[5]?cg(m[5],'c'):''}${cg(m[3],'a')}</div><div class="tx"><b>${m[6]}</b><span>${m[7]}</span><em>${m[8]}</em>${m[9]?`<div class="pbar"><i style="width:${Math.round(Math.min(1,m[9])*100)}%"></i></div>`:''}</div></a>`).join('')}</div>
+ ${map?wmMore():`<div class="secth"><h2>מה משחקים היום?</h2><span>בחרו מסלול — כל הצלחה שווה כוכבים</span></div>
+ <div class="modes2">${M.map(m=>`<a class="m2" href="${m[0]}" style="--c:${m[2]}"><div class="art">${m[10]?`<span class="tagn">${m[10]}</span>`:''}<span class="plat" aria-hidden="true"></span>${m[4]?cg(m[4],'b'):''}${m[5]?cg(m[5],'c'):''}${cg(m[3],'a')}</div><div class="tx"><b>${m[6]}</b><span>${m[7]}</span><em>${m[8]}</em>${m[9]?`<div class="pbar"><i style="width:${Math.round(Math.min(1,m[9])*100)}%"></i></div>`:''}</div></a>`).join('')}</div>`}
  <p class="homenote">כל ההתקדמות נשמרת בדפדפן, ועם פרופיל גם בחשבון. עיצוב כלי הלוח: Colin M.L. Burnett (רישיון BSD), כמו ב-lichess.</p>`;
  const dc=new Chess(dp.f);draw($('#bDaily'),{get:s=>dc.get(s),flip:dc.turn()==='b',click(){},drop(){}});
  $('#dailyGo').onclick=e=>{e.preventDefault();P.cat=dp.cat;loadPuz(dIdx);location.hash='#puzzles'};
- heroStop();HERO.c=null;HERO.t=setTimeout(heroTick,300);liveShow();hwBanner();
+ heroStop();HERO.c=null;if(!map)HERO.t=setTimeout(heroTick,300);liveShow();hwBanner();wmBind();
 }
 function spark(arr){if(arr.length<2)return '<p class="small">הגרף יופיע אחרי כמה משחקים.</p>';const W=300,H=60,mn=Math.min(...arr)-10,mx=Math.max(...arr)+10,pts=arr.map((v,i)=>`${(i/(arr.length-1)*W).toFixed(1)},${(H-(v-mn)/(mx-mn)*H).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#e5483a" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
 
@@ -5505,7 +5507,7 @@ function dMsg(){const d=dDay(),nm=saved.name?` ${saved.name}`:'',h=+new Date().t
 function dRing(v,max,col,icon,lbl){const f=Math.min(1,v/max),R=26,C=2*Math.PI*R;
  return `<div class="dring ${f>=1?'full':''}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="trk"/>${f>0?`<circle cx="32" cy="32" r="${R}" class="val" style="stroke:${col};stroke-dasharray:${C*f} ${C}"/>`:''}</svg><span class="ic">${f>=1?'✓':icon}</span><b>${Math.min(v,max)}/${max}</b><small>${lbl}</small></div>`}
 function dHtml(){const d=dDay(),st=dStreak(),[msg,href,cta]=dMsg(),b=dBuddy(),best=saved.streak&&saved.streak.best||0;
- return `<section class="dj" id="dj" aria-label="היעד היומי">
+ return `<section class="dj${typeof wmOn==='function'&&wmOn()?' dcomp':''}" id="dj" aria-label="היעד היומי">
  <div class="djh"><b>היעד היומי 🏆</b><span class="dchip ${st?'':'off'}" title="${st?`שיא: ${best} ימים`:''}">🔥 ${st?`${st} ${st===1?'יום':'ימים'} ברצף`:'מתחילים רצף היום'}</span>${saved.streak&&saved.streak.sh>0?'<span class="dchip shld" title="מגן רצף: אם תפספסו יום אחד, הרצף לא יישבר">🛡 מגן רצף</span>':''}<span class="dweek" aria-hidden="true">${dWeek().map(x=>`<i class="${x.on?'on':''} ${x.today?'t':''}"></i>`).join('')}</span></div>
  <div class="djb"><a class="dbudf" href="${href}" aria-label="${esc(cta)}">${cg(b,'bob')}</a>
   <div class="djc"><a class="dsay" href="${href}"><span>${esc(msg)}</span><em>${cta} ←</em></a>
@@ -5591,6 +5593,42 @@ stars();
 
 function pcsApply(){document.documentElement.classList.toggle('classic',!!saved.classic)}
 pcsApply();
+/* ---------- home world map (background painted, interactive layer here) ---------- */
+// [hash, figure, label, tall x%,y%, wide x%,y%]
+var WMS=[
+ ['#ranks','king-w','דרגות',55,29,52,33],
+ ['#arena','queen-w','טורניר',71,41,69,36],
+ ['#adv','knight-w','המסע לטירה',26,48,28,47],
+ ['#play','pawn-w','לשחק',66,61,68,57],
+ ['#course','bishop-w','חברים על הלוח',31,74,39,68],
+ ['#puzzles','rook-w','חידות',73,83,62,81],
+ ['#academy','king-b','למתקדמים',87,48,86,47]];
+function wmOn(){return saved.homeMap!==false}
+function wmStat(h){const A=saved.arena;
+ switch(h){
+  case '#ranks':{const c=rkCur(),nx=c+1;return {p:(c+1)/RANKS.length,tag:nx<RANKS.length&&rkCanTry(nx)?'מבחן!':'',sub:rkName(c)}}
+  case '#arena':return {tag:A&&!A.done?`סבב ${A.round+1}`:'',sub:saved.trophies?`🏆 ${saved.trophies}`:''}
+  case '#adv':{const m=advLevelCount()*3;return {p:m?advStars()/m:0}}
+  case '#play':return {sub:saved.gh.length?rTxt(saved.gr):''}
+  case '#course':{const n=saved.badges.length;return {p:n/LESSONS.length,tag:!n?'מתחילים כאן':''}}
+  case '#puzzles':return {p:saved.solved.length/PZ.length}
+  case '#academy':return {tag:'פתיחות ומשחקים'}}
+ return {}}
+function wmHtml(){const [msg,href,cta]=dMsg(),b=dBuddy(),n=starTotal(),st=typeof dStreak==='function'?dStreak():0,hw=typeof hwOpen==='function'?hwOpen().length:0;
+ const c=rkCur(),nxt=RANKS[c+1],from=c<0?0:RANKS[c][0],rp=nxt?Math.min(1,(n-from)/Math.max(1,nxt[0]-from)):1;
+ const sts=WMS.map((s,i)=>{const x=wmStat(s[0]),here=s[0]===href;
+  return `<a class="wst ${here?'here':''} ${s[0]==='#academy'?'pro':''}" href="${s[0]}" style="--tx:${s[3]}%;--ty:${s[4]}%;--wx:${s[5]}%;--wy:${s[6]}%;--dl:${-i*.45}s">${x.tag?`<span class="wtag ${x.tag==='מבחן!'?'r':''}">${x.tag}</span>`:''}<img src="fig-${s[1]}.webp" alt="" draggable="false"><b>${s[2]}${x.sub?`<small>${esc(String(x.sub))}</small>`:''}</b>${x.p?`<i class="wp"><i style="width:${Math.max(4,Math.round(Math.min(1,x.p)*100))}%"></i></i>`:''}</a>`}).join('');
+ return `<section class="wmap" aria-label="מפת העולם">
+ <div class="wworld">
+  <div class="whud"><a class="wpill" href="#rewards" title="כוכבים">★ ${n}</a><span class="wpill ${st?'':'off'}">🔥 ${st?`${st} ${st===1?'יום':'ימים'}`:'רצף חדש'}</span>${hw?`<a class="wpill hw" href="#tasks">📋 ${hw} ${hw===1?'משימה':'משימות'}</a>`:''}<a class="wpill" href="#ranks" title="הדרגה הבאה">${rkName(c)} <span class="wbar"><i style="width:${Math.round(rp*100)}%"></i></span></a></div>
+  ${sts}
+  <a class="wbub" href="${href}"><img src="fig-${({pawn:'pawn',knight:'knight',bishop:'bishop',rook:'rook',queen:'queen',king:'king'})[b]||'rook'}-w.webp" alt=""><span><span class="livecnt" hidden><i></i><b></b></span>${esc(msg)}<em>${esc(cta)} ←</em></span></a>
+ </div>
+ <button class="wswitch" type="button" id="wmOff">לתצוגה הרגילה</button>
+ </section>`}
+var WMORE=[['#puzzles','🧩','חידות','מאות חידות לפי נושא'],['#rush','⚡','מירוץ חידות','3 דקות, כמה תפתרו?'],['#comp','🏆','תחרות שבועית','טבלת אלופים ופרס'],['#online','🌍','אונליין','נגד ילדים אחרים'],['#academy','🎓','אקדמיה','פתיחות וניתוחי משחקים'],['#champs','👑','אלופי העולם','הסיפורים והמשחקים'],['#events','📡','טורנירים בשידור חי','אלופים מכל העולם'],['#analysis','📈','לוח ניתוח','מנוע חי ו-PGN'],['#rewards','🏅','מדליות וחנות','לוחות ואביזרים'],['#quiz','📺','חידון כיתה','עם הקוד מהמדריך']];
+function wmMore(){return `<div class="secth"><h2>עוד באתר</h2><span>לשחקנים מתחילים ומתקדמים</span></div><div class="wmore">${WMORE.map(m=>`<a href="${m[0]}"><span>${m[1]}</span><b>${m[2]}</b><small>${m[3]}</small></a>`).join('')}</div>`}
+function wmBind(){const o=$('#wmOff');if(o)o.onclick=()=>{saved.homeMap=false;save();renderHome();scrollTo(0,0)};const on=$('#wmOn');if(on)on.onclick=()=>{saved.homeMap=true;save();renderHome();scrollTo(0,0)}}
 
 function route(){
  const hq=location.hash.startsWith('#quiz='),hp=location.hash.startsWith('#plan=');let v=hq?'quiz':hp?'plan':['home','adv','advl','course','academy','acad','lesson','play','analysis','events','champs','online','comp','arena','puzzles','rush','me','login','coach','quiz','quizhost','teach','ranks','tasks','hwadm','rewards'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
@@ -6771,6 +6809,51 @@ html:not(.classic) .pcsprev.cl .pc.wn,html.classic .pcsprev.cl .pc.wn{filter:non
 
 .pcsprev.cl .pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')!important}.pcsprev:not(.cl) .pc.wn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnd24iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmOGU4Ii8+PHN0b3Agb2Zmc2V0PSIuNTUiIHN0b3AtY29sb3I9IiNmMGQ2YTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNjOTlhNWIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzRhMmExMiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDEwYzEwLjUgMSAxNi41IDggMTYgMjlIMTVjMC05IDEwLTYuNSA4LTIxIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIiBmaWxsPSJ1cmwoI2d3bikiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==')!important}
 .pcsprev.cl .pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==')!important}.pcsprev:not(.cl) .pc.bn{background-image:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnYm4iIHgxPSIwIiB5MT0iMCIgeDI9Ii4zIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOTM2MDNhIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzVlMzcxYSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzJlMTgwYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMWEwZDA0IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9InVybCgjZ2JuKSIvPjxwYXRoIGQ9Ik05LjUgMjUuNWEuNS41IDAgMSAxLTEgMCAuNS41IDAgMSAxIDEgMHptNS40MzMtOS43NWEuNSAxLjUgMzAgMSAxLS44NjYtLjUuNSAxLjUgMzAgMSAxIC44NjYuNXoiIGZpbGw9IiNmM2Q3YTYiIHN0cm9rZT0iI2YzZDdhNiIvPjxwYXRoIGQ9Ik0yNC41NSAxMC40bC0uNDUgMS40NS41LjE1YzMuMTUgMSA1LjY1IDIuNDkgNy45IDYuNzVTMzUuNzUgMjkuMDYgMzUuMjUgMzlsLS4wNS41aDIuMjVsLjA1LS41Yy41LTEwLjA2LS44OC0xNi44NS0zLjI1LTIxLjM0LTIuMzctNC40OS01Ljc5LTYuNjQtOS4xOS03LjE2bC0uNTEtLjF6IiBmaWxsPSIjZjNkN2E2IiBzdHJva2U9Im5vbmUiLz48L2c+PC9zdmc+')!important}
+/* ---------- home world map ---------- */
+.wmap{margin:0 0 16px;position:relative}
+.wworld{position:relative;border-radius:26px;overflow:hidden;border:5px solid #f6e3c0;box-shadow:0 14px 36px rgba(20,10,40,.45),0 0 0 1px #d9b98a inset;aspect-ratio:820/1216;background:#7cc4d6 url(map-tall.webp) center/cover;container-type:inline-size}
+@media(min-width:900px){.wworld{aspect-ratio:1344/756;background-image:url(map-wide.webp)}}
+.whud{position:absolute;top:10px;inset-inline:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;z-index:5;pointer-events:none}
+.wpill{pointer-events:auto;white-space:nowrap;background:rgba(255,250,240,.94);color:#3b2a1a;text-decoration:none;border-radius:99px;padding:6px 12px;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.15);display:inline-flex;gap:6px;align-items:center}
+.wpill.off{opacity:.85;font-weight:700}.wpill.hw{background:#fff1c9}
+.wbar{display:inline-block;width:70px;height:8px;background:#e7d6b8;border-radius:8px;overflow:hidden}.wbar i{display:block;height:100%;background:linear-gradient(90deg,#f4b33d,#ef7d2f);border-radius:8px}
+.wst{position:absolute;left:var(--tx);top:var(--ty);transform:translate(-50%,-90%);display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#3b2a1a;z-index:2;width:90px;-webkit-tap-highlight-color:transparent}
+@media(min-width:900px){.wst{left:var(--wx);top:var(--wy)}}
+.wst img{width:clamp(36px,10cqw,76px);height:auto;filter:drop-shadow(0 7px 5px rgba(40,20,0,.5));animation:wbob 3s ease-in-out infinite;animation-delay:var(--dl);transition:transform .2s}
+@container (min-width:860px){.wst img{width:62px}}
+@keyframes wbob{50%{transform:translateY(-6px)}}
+.wst:hover img,.wst:focus-visible img{transform:scale(1.12) translateY(-4px);animation-play-state:paused}
+.wst:active img{transform:scale(.95)}
+.wst b{margin-top:-3px;background:#fffaf0;border:2px solid #b07a45;border-radius:12px;padding:2px 8px;font-size:12px;line-height:1.25;white-space:nowrap;box-shadow:0 3px 0 #8a5a2b;text-align:center}
+.wst b small{display:block;font-size:10.5px;font-weight:600;color:#8a5a2b}
+@container (min-width:860px){.wst b{font-size:14px;padding:3px 10px}.wst b small{font-size:11.5px}}
+.wp{display:block;width:56px;height:6px;margin-top:4px;background:rgba(0,0,0,.28);border-radius:6px;overflow:hidden}.wp i{display:block;height:100%;background:#4cc36a;border-radius:6px}
+.wtag{position:absolute;top:-10px;left:52%;white-space:nowrap;background:#f4a623;color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;transform:rotate(-7deg);box-shadow:0 2px 0 rgba(0,0,0,.2);z-index:3;animation:wtag 2.2s ease-in-out infinite}
+.wtag.r{background:#e8443a}
+@keyframes wtag{50%{transform:rotate(-7deg) scale(1.08)}}
+.wst.here img{width:clamp(46px,12.5cqw,90px)}
+@container (min-width:860px){.wst.here img{width:76px}}
+.wst.here::before{content:'';position:absolute;left:50%;bottom:22px;width:120%;height:28px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(rgba(255,240,170,.9),rgba(255,200,80,.45) 45%,transparent 70%);animation:wglow 1.8s ease-in-out infinite;z-index:-1}
+@keyframes wglow{50%{opacity:.35;transform:translateX(-50%) scale(1.15)}}
+.wst.pro b{background:#2c2350;color:#ffe9a8;border-color:#e3b64a;box-shadow:0 3px 0 #1a1433}
+.wst.pro .wtag{background:#2c2350;color:#ffe9a8}
+.wbub{position:absolute;bottom:12px;inset-inline-start:12px;max-width:min(78%,420px);display:flex;align-items:flex-end;gap:6px;text-decoration:none;color:#3b2a1a;z-index:4}
+.wbub img{width:clamp(40px,11cqw,64px);filter:drop-shadow(0 5px 4px rgba(0,0,0,.4));animation:wbob 2.6s ease-in-out infinite}
+.wbub>span{background:#fffaf0;border-radius:16px 16px 16px 4px;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.35;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:dpop .5s cubic-bezier(.3,1.6,.6,1) both}
+.wbub em{display:block;font-style:normal;font-weight:800;color:#d8443a;margin-top:2px}
+.wbub .livecnt{display:flex;font-size:11px;margin-bottom:2px}
+@container (min-width:860px){.wbub>span{font-size:15px}}
+@media(max-width:899px){.wbub img{width:44px}.wbub{inset-inline-start:auto;inset-inline-end:8px;max-width:58%;bottom:8px}.wbub>span{font-size:12px;padding:7px 10px}.wst.pro .wtag{display:none}.wpill{font-size:12.5px;padding:5px 9px}.wbar{width:48px}}
+.wswitch,.wmon{border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 4px}
+.wswitch{display:block;margin:6px auto 0;color:#f6e3c0}
+.wmon{opacity:.85}
+.dj.dcomp .djb{display:block}.dj.dcomp .dbudf,.dj.dcomp .dsay{display:none}
+.wmore{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wmore a{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;background:#fdf6e8;border:2px solid #eadfcd;border-radius:16px;padding:10px 12px;text-decoration:none;color:#3b2a1a;box-shadow:0 3px 0 #eadfcd;transition:transform .15s}
+.wmore a:hover{transform:translateY(-2px)}
+.wmore span{grid-row:span 2;font-size:24px}.wmore b{font-size:14.5px}.wmore small{font-size:12px;opacity:.75}
+html.night .wworld{filter:saturate(.9) brightness(.88)}
+@media(prefers-reduced-motion:reduce){.wst img,.wbub img,.wtag,.wst.here::before{animation:none}}
 </style>
 </body>
 </html>
