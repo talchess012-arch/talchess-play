@@ -2527,7 +2527,7 @@ function starTotal(){return (saved.adv&&saved.adv.s?Object.values(saved.adv.s).r
 function rankOf(n){let r=RANKS[0];for(const x of RANKS)if(n>=x[0])r=x;return r}
 let lastRank=null;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200)}
-const stars=()=>{const n=starTotal();$('#starCount').textContent=n;const r=rankOf(n);if(lastRank&&r!==lastRank){const nx=RANKS[rkCur()+1];if(nx&&n>=nx[0])toast(`כל הכבוד${saved.name?', '+saved.name:''}! אפשר לגשת למבחן דרגת ${nx[1]}`)}lastRank=r;
+const stars=()=>{const n=starTotal();$('#starCount').textContent=n;const r=rankOf(n);if(lastRank&&r!==lastRank){const nx=RANKS[rkCur()+1];if(nx&&rkCanTry(rkCur()+1))toast(`כל הכבוד${saved.name?', '+saved.name:''}! אפשר לגשת למבחן דרגת ${nx[1]}`)}lastRank=r;
  $('#meChip').innerHTML=avHtml(saved.av)+(saved.name?saved.name:'הפרופיל שלי');if(typeof renderMe==='function'&&location.hash==='#me')renderMe()};
 stars();
 
@@ -2673,7 +2673,7 @@ function bars(){
  $('#pH').textContent=ar?'משחק בטורניר':'משחק נגד המחשב';$('#pCtx').textContent=ar&&saved.arena?`סבב ${saved.arena.round+1} מתוך 5 · נגד ${G.bot.name}`:'משחק מדורג: כל ניצחון מעלה את הדירוג שלך, והפסד מוריד.';
 }
 function finish(score,why){
- if(G.done)return;G.done=true;G.result=score;G.why=why;
+ if(G.done)return;G.done=true;G.result=score;G.why=why;dayBump('g');
  G.delta=rate('g',G.bot.r,60,score);
  if(score===1){saved.wins++;save();setTimeout(()=>fxConfetti(),250)}
  if(G.mode==='arena')arenaRecord(score);
@@ -2851,7 +2851,7 @@ function renderPuz(anim){
   canDrag:sq=>(P.replying||!P.lock&&c.turn()===P.side)&&(c.get(sq)||{}).color===P.side,click:puzClick,drop:(f,t)=>{if(P.replying){if(preTargetsFor(c,P.side,f).includes(t)){P.pre={from:f,to:t};P.psel=null}return renderPuz()}puzMove(f,t,false)}});
  $('#chips').innerHTML=inCat().map((p,i)=>`<button class="chip ${saved.solved.includes(p.id)?'done':''} ${i===P.i?'on':''}" data-i="${i}" aria-label="חידה ${i+1}">${saved.solved.includes(p.id)?'★':i+1}</button>`).join('');
 }
-function solved(msg){siteBump('puzzle');P.lock=true;const fxTo=P.last&&P.last.to;if(fxTo)setTimeout(()=>fxBurst($('#bPuz'),fxTo,{text:'★',n:22}),60);const p=cur(),first=!saved.solved.includes(p.id),rt=pRate(1);say(msg+(first?(p.cat==='m1'?' קיבלת כוכב.':' קיבלת 2 כוכבים.'):'')+rt,'ok');if(first){saved.solved.push(p.id);save();stars()}renderCats()}
+function solved(msg){siteBump('puzzle');dayBump('p');P.lock=true;const fxTo=P.last&&P.last.to;if(fxTo)setTimeout(()=>fxBurst($('#bPuz'),fxTo,{text:'★',n:22}),60);const p=cur(),first=!saved.solved.includes(p.id),rt=pRate(1);say(msg+(first?(p.cat==='m1'?' קיבלת כוכב.':' קיבלת 2 כוכבים.'):'')+rt,'ok');if(first){saved.solved.push(p.id);save();stars()}renderCats()}
 function wrong(msg){P.lock=true;say(msg+pRate(0),'bad');setTimeout(()=>{P.c.undo();P.hist.pop();const h=P.c.history({verbose:true});P.last=P.step?h[h.length-1]:null;P.lock=false;renderPuz();if(!P.step)say('נסו שוב — אתם יכולים!');else say('עכשיו המהלך שלכם!')},1100)}
 function reply(){P.lock=true;P.replying=true;P.pre=P.psel=null;say('היריב חושב… אפשר כבר לתכנן את המהלך הבא.');setTimeout(()=>{P.replying=false;const c=P.c,p=cur();let r;
   const nx=p.line&&p.line.length>P.hist.length&&p.line.slice(0,P.hist.length).join()===P.hist.join()?p.line[P.hist.length]:null;
@@ -2910,7 +2910,7 @@ function renderMe(){
  const catStats=Object.entries(CATS).map(([k,v])=>{const all=PZ.filter(p=>p.cat===k);return `<div class="stat"><b>${all.filter(p=>saved.solved.includes(p.id)).length}/${all.length}</b><span>${v[0]}</span></div>`}).join('');
  box.innerHTML=`<div class="phead">${avHtml(saved.av)}<div><h1>${saved.name.replace(/[&<>"']/g,'')}</h1><div class="rank">דרגה: ${r[1]}</div></div></div>
   <div class="prog" aria-hidden="true"><i style="width:${nx?Math.min(100,Math.round(n/Math.max(1,nx[0])*100)):100}%"></i></div>
-  <div class="small">${nx?(n>=nx[0]?`אפשר לגשת למבחן דרגת ${nx[1]}! <a href="#ranks">למבחן</a>`:`עוד ${nx[0]-n} כוכבים כדי לגשת למבחן דרגת ${nx[1]}`):'הגעת לדרגה הגבוהה ביותר — מלך!'}</div>
+  <div class="small"><a href="#ranks">${rkNextTxt(n)}</a></div>
   ${saved.badges.length?`<h2>התגים שלי</h2><div class="badges">${saved.badges.map(id=>{const l=LESSONS.find(x=>x.id===id);return l?chHtml(l.k):''}).join('')}</div>`:''}
   <a class="ladder rkln" href="#ranks">${RANKS.map((x,i)=>`<span class="${rkPassed(i)?'got':''}"><i class="pc w${x[2]}"></i>${x[1]}</span>`).join('')}</a>
   <div class="stats"><div class="stat"><b>${rTxt(saved.gr)}</b><span>דירוג משחקים</span>${spark(saved.gh)}</div><div class="stat"><b>${rTxt(saved.pr)}</b><span>דירוג חידות</span>${spark(saved.ph)}</div></div>
@@ -2985,7 +2985,7 @@ function rzMove(from,to,animate){const c=R.c;if(!R.on||R.lock)return;if(!c.moves
  if(!right){R.miss++;R.end-=10000;const sol=want?(()=>{try{const t=new Chess(R.it.f);for(let k=0;k<R.ply;k++)rzUci(t,R.it.l[k]);return rzUci(t,want).san}catch(e){return ''}})():'';
   rzSay(`לא זה — מינוס 10 שניות${sol?` (הפתרון: ${sol})`:''}`,'bad');snd(false);rzTick();setTimeout(()=>R.on&&rzNext(),1100);return}
  const done=c.in_checkmate()||R.ply+1>=R.it.l.length;
- if(done){R.score++;snd(true);fxBurst($('#bRush'),m.to,{text:'+1',n:16});$('#rzScore').textContent=R.score;rzSay(`${c.in_checkmate()?'מט!':'נכון!'} ${m.san}`,'ok');setTimeout(()=>R.on&&rzNext(),420);return}
+ if(done){R.score++;dayBump('p');snd(true);fxBurst($('#bRush'),m.to,{text:'+1',n:16});$('#rzScore').textContent=R.score;rzSay(`${c.in_checkmate()?'מט!':'נכון!'} ${m.san}`,'ok');setTimeout(()=>R.on&&rzNext(),420);return}
  rzSay(`יפה! ${m.san} — עכשיו תור היריב…`,'ok');
  setTimeout(()=>{if(!R.on)return;const r=rzUci(R.c,R.it.l[R.ply+1]);R.ply+=2;R.last=r;R.lock=false;rzSay('המשיכו — מה המהלך הבא?');rzRender({from:r.from,to:r.to})},450)}
 function rzClick(sq){const c=R.c;if(!R.on||R.lock||c.turn()!==R.side)return;if(R.sel&&R.sel!==sq&&c.moves({square:R.sel,verbose:true}).some(x=>x.to===sq))return rzMove(R.sel,sq,true);const p=c.get(sq);R.sel=p&&p.color===R.side&&R.sel!==sq?sq:null;rzRender()}
@@ -3047,7 +3047,7 @@ function renderHome(){
  const M=[
   ['#adv','gold','#f0a500','king','queen','pawn','הרפתקה: המסע לטירת המלך','שישה עולמות, 66 שלבים ובוסים. עוזרים לכלים להחזיר למלך את הכתר!',`${adv} / ${advMax} כוכבים`,adv/advMax,'הכי פופולרי'],
   ['#course','teal','#11a39d','pawn','rook','bishop','קורס: חברים על הלוח',`${LESSONS.length} שיעורים עם הדמויות — מהצעד הראשון ועד טקטיקות של אלופים.`,`${saved.badges.length} / ${LESSONS.length} תגים`,saved.badges.length/LESSONS.length,'מתחילים כאן'],
-  ['#play','red','#e5483a','knight','','','משחק מדורג','משחק נגד המחשב בשלוש רמות. כל משחק משנה את הדירוג.',`דירוג ${rTxt(saved.gr)}`,0,''],
+  ['#play','red','#e5483a','knight','','','משחק מדורג','12 דמויות מחשב, מ-400 ועד 2700. כל משחק משנה את הדירוג.',saved.gh.length?`דירוג <bdi>${rTxt(saved.gr)}</bdi>`:'עוד אין דירוג — שחקו משחק ראשון',0,''],
   ['#puzzles','blue','#2d8cf0','bishop','','',`חידות לפי נושא`,`${Object.keys(CATS).length} נושאים: מטים, מזלגות, ריתוקים ועוד.`,`${solvedN} / ${PZ.length} נפתרו`,solvedN/PZ.length,`${PZ.length} חידות`],
   ['#arena','purple','#7b5cd6','rook','','','טורניר','חמישה סבבים מול דמויות מחשב, טבלה וגביע למנצח.',A&&!A.done?`סבב ${A.round+1} מתוך 5`:`גביעים: ${saved.trophies}`,0,''],
   ['#rush','orange','#ff7a1a','queen','','','מירוץ חידות','שלוש דקות, חידות שהולכות ומתקשות. מצליחים לשבור את השיא?',`השיא שלך: ${saved.rushBest}`,0,'']];
@@ -3057,14 +3057,15 @@ function renderHome(){
  <div class="hero2">
   <div><span class="livecnt" hidden><i></i><b></b></span><h1>${hi}</h1><p class="sub">${sub}${ios?' טיפ: כדי להתקין כאפליקציה, לחצו על "שיתוף" ואז "הוסף למסך הבית".':''}</p>
    <div class="cta"><a class="p" href="#adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>${adv?'להמשיך בהרפתקה':'יוצאים להרפתקה'}</a><a href="#play"><svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor"/></svg>משחק מהיר</a></div>
-   <div class="rcards"><div class="rcard"><span>דירוג משחקים</span><b>${rTxt(saved.gr)}</b><em>${saved.gh.length} משחקים מדורגים</em></div><div class="rcard"><span>דירוג חידות</span><b>${rTxt(saved.pr)}</b><em>${saved.ph.length} חידות מדורגות</em></div><div class="rcard"><span>כוכבים</span><b>★ ${n}</b><em>דרגה: ${rk[1]}</em></div></div></div>
+   <div class="rcards"><div class="rcard"><span>דירוג משחקים</span><b>${saved.gh.length?rTxt(saved.gr):'—'}</b><em>${saved.gh.length?saved.gh.length+' משחקים מדורגים':'שחקו כדי לקבל דירוג'}</em></div><div class="rcard"><span>דירוג חידות</span><b>${saved.ph.length?rTxt(saved.pr):'—'}</b><em>${saved.ph.length?saved.ph.length+' חידות מדורגות':'פתרו כדי לקבל דירוג'}</em></div><div class="rcard"><span>כוכבים</span><b>★ ${n}</b><em>דרגה: ${rk[1]}</em></div></div></div>
   <a class="heroboard" href="#course" aria-label="לקורס"><span class="hcap" id="hcap">מט הסנדלרים</span><div class="board" id="bHero"></div>${cg('pawn','heroguy g1')}${cg('knight','heroguy g2')}</a>
  </div>
+ ${dHtml()}
  <div class="secth"><h2>מה משחקים היום?</h2><span>בחרו מסלול — כל הצלחה שווה כוכבים</span></div>
  <div class="modes2">${M.map(m=>`<a class="m2" href="${m[0]}" style="--c:${m[2]}"><div class="art">${m[10]?`<span class="tagn">${m[10]}</span>`:''}${m[4]?cg(m[4],'b'):''}${m[5]?cg(m[5],'c'):''}${cg(m[3],'a')}</div><div class="tx"><b>${m[6]}</b><span>${m[7]}</span><em>${m[8]}</em>${m[9]?`<div class="pbar"><i style="width:${Math.round(Math.min(1,m[9])*100)}%"></i></div>`:''}</div></a>`).join('')}</div>
  <div class="dailyrow">
   <a class="daily" href="#puzzles" id="dailyGo"><div class="board" id="bDaily"></div><div><b>חידת היום ${dDone?'✓':''}</b><span>${CATS[dp.cat][0]} · ${esc(dp.t)}. ${dp.f.split(' ')[1]==='w'?'הלבן':'השחור'} משחק.</span><br><em>${dDone?'פתרתם! עוד אחת?':'לפתור עכשיו'}</em></div></a>
-  <a class="daily" href="#ranks" style="grid-template-columns:1fr"><div><b>הדרגה שלי: ${rk[1]}</b><span>${nextR?(n>=nextR[0]?`מוכנים! ניגשים למבחן דרגת ${nextR[1]}`:`עוד ${nextR[0]-n} כוכבים כדי לגשת למבחן דרגת ${nextR[1]}`):'הגעת לדרגה הגבוהה ביותר — מלך!'}</span><div class="ladder2">${ladder}</div></div></a>
+  <a class="daily" href="#ranks" style="grid-template-columns:1fr"><div><b>הדרגה שלי: ${rk[1]}</b><span>${rkNextTxt(n)}</span><div class="ladder2">${ladder}</div></div></a>
  </div>
  <p class="homenote">כל ההתקדמות נשמרת בדפדפן, ועם פרופיל גם בחשבון. עיצוב כלי הלוח: Colin M.L. Burnett (רישיון BSD), כמו ב-lichess.</p>`;
  const dc=new Chess(dp.f);draw($('#bDaily'),{get:s=>dc.get(s),flip:dc.turn()==='b',click(){},drop(){}});
@@ -3075,8 +3076,8 @@ function spark(arr){if(arr.length<2)return '<p class="small">הגרף יופיע
 
 /* ---------- accounts & sync (Supabase) ---------- */
 const SB_URL='https://mkdwwhqlnkqgbluyjtgc.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rZHd3aHFsbmtxZ2JsdXlqdGdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTUwNzUsImV4cCI6MjExMjQ5MTA3NX0.oA1SXRcbICBKl3uNYi1KtjiIxd1Kgv7YD2CUR9zQ_FA',KID_DOMAIN='kids.talchess.org';
-const PROG_KEYS=['ranks','xdone','wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
-const DEF={ranks:{},adv:{s:{},crown:0},wins:0,solved:[],learned:[],gr:{r:1000,rd:250,v:.06},pr:{r:1000,rd:250,v:.06},gh:[],ph:[],tStars:0,trophies:0,rushBest:0,arena:null,badges:[]};
+const PROG_KEYS=['day','streak','ranks','xdone','wins','solved','learned','gr','pr','gh','ph','tStars','trophies','rushBest','arena','badges','adv'];
+const DEF={day:null,streak:null,ranks:{},adv:{s:{},crown:0},wins:0,solved:[],learned:[],gr:{r:1000,rd:250,v:.06},pr:{r:1000,rd:250,v:.06},gh:[],ph:[],tStars:0,trophies:0,rushBest:0,arena:null,badges:[]};
 const memStore={};const safeStorage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return memStore[k]??null}},setItem:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){memStore[k]=v}},removeItem:k=>{try{localStorage.removeItem(k)}catch(e){delete memStore[k]}}};
 try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,storageKey:'talchess-auth',storage:safeStorage}})}catch(e){sb=null}
 /* live "players online now" (no names, no ids) + anonymous daily counters */
@@ -3113,7 +3114,7 @@ function mergeServer(d){
  if(!d||!Object.keys(d).length)return false;
  saved.solved=[...new Set([...(d.solved||[]),...saved.solved])];saved.xdone=[...new Set([...(d.xdone||[]),...(saved.xdone||[])])];saved.badges=[...new Set([...(d.badges||[]),...(saved.badges||[])])];saved.learned=[...new Set([...(d.learned||[]),...saved.learned])];
  ['wins','tStars','trophies','rushBest'].forEach(k=>saved[k]=Math.max(saved[k]||0,d[k]||0));
- ['gr','pr','gh','ph','arena'].forEach(k=>{if(d[k]!==undefined)saved[k]=d[k]});rkMerge(d.ranks);
+ ['gr','pr','gh','ph','arena'].forEach(k=>{if(d[k]!==undefined)saved[k]=d[k]});rkMerge(d.ranks);dMerge(d);
  if(d.adv&&d.adv.s){const a=saved.adv&&saved.adv.s?saved.adv:{s:{},crown:0};Object.entries(d.adv.s).forEach(([k,v])=>a.s[k]=Math.max(a.s[k]||0,+v||0));a.crown=Math.max(a.crown||0,d.adv.crown||0);saved.adv=a}return true;
 }
 async function sbLoad(){
@@ -4233,7 +4234,7 @@ function lsStep(){
  const ch=$('#lsChar');ch.classList.toggle('shake',!!st.shake);ch.classList.toggle('bounce',!st.shake);
  $('#lsNext').disabled=!!st.task;$('#lsNext').textContent=LS.i>=SCRIPTS[LS.id].length-1?'לקורס':'המשך';
  if(st.xend){saved.xdone=saved.xdone||[];const b=LS.id.slice(2);if(!saved.xdone.includes(b)){saved.xdone.push(b);save()}confetti();snd(true)}
- if(st.badge){if(!saved.badges.includes(LS.id)){saved.badges.push(LS.id);save();stars()}confetti();snd(true)}
+ if(st.badge){dayBump('l');if(!saved.badges.includes(LS.id)){saved.badges.push(LS.id);save();stars()}confetti();snd(true)}
  lsDraw();speak(st.say,st.mood||'happy',st.v);
  if(st.tour){let j=0;LS.tourT=setInterval(()=>{if(j>=st.tour.length){clearInterval(LS.tourT);return}const from=LS.at;LS.at=st.tour[j++];LS.last={from,to:LS.at};lsDraw({from,to:LS.at})},1100)}
 }
@@ -4640,6 +4641,7 @@ function advStarsEarned(){const L=AD.L;let n;
 function advFinish(win){if(win&&window.siteBump)siteBump('adv');AD.over=true;AD.lock=false;AD.psel=null;AD.pre=null;AD.sel=null;const L=AD.L,W=AD.W;
  if(!win){beep(SND.lose);advSay(L.boss?(L.lose||'חה! הכתר נשאר אצלנו. נסו שוב!'):'הפעם הצל הצליח. בואו ננסה שוב!','sad');return advResult(false)}
  const n=advStarsEarned(),prev=saved.adv.s[L.id]||0;
+ if(typeof dayBump==='function')dayBump('l');
  if(n>prev)saved.adv.s[L.id]=n;
  const wi=ADV.indexOf(W);
  if(L.boss&&saved.adv.crown<wi+1)saved.adv.crown=wi+1;
@@ -5262,10 +5264,12 @@ const RK_INFO=[
  'ערך הכלים, מזלג, ריתוק ושיפוד.',
  'תבניות מט, מט עם מלכה ועם צריח, מלכודות ותיקו.',
  'התקפה מגולה, הסרת המגן, הסטה, סיומים ותוכנית במשחק.',
- 'המבחן הקשה: טקטיקה של אלופים ומט בשני מהלכים.'];
+ 'המבחן הקשה: טקטיקה של אלופים ומט בשני מהלכים. נפתח רק אחרי 10/10 בכל המבחנים הקודמים.'];
 const RK_N=10,RK_PASS=8;
 const rkPassed=i=>!!(saved.ranks&&saved.ranks[i]);
 function rkCur(){let c=-1;for(let i=0;i<RANKS.length;i++){if(rkPassed(i))c=i;else break}return c}
+const rkImperfect=()=>[0,1,2,3,4].filter(j=>{const r=saved.ranks&&saved.ranks[j];return !r||r.s<r.n});
+function rkCanTry(i){return i===rkCur()+1&&i<RANKS.length&&starTotal()>=RANKS[i][0]&&(i<5||!rkImperfect().length)}
 const rkName=i=>i<0?'מתחיל':RANKS[i][1];
 const rkFigImg=(i,cls='')=>`<img class="rkfig ${cls}" src="fig-${RK_FIG[Math.max(0,i)]}-w.webp" alt="">`;
 function rkBuild(i){
@@ -5280,21 +5284,23 @@ function rkBuild(i){
  else{q.push(...rush('tac',3,5),...rush('tac',4,2),...rush('m2',4,3))}
  return q.slice(0,RK_N)}
 const RKX={i:-1,qs:[],qi:0,c:null,sel:null,ans:[],shown:false,mv:null};
-function rkMerge(d){if(!d)return;saved.ranks=saved.ranks||{};for(const k in d){const a=saved.ranks[k],b=d[k];if(!a||(b&&b.d<a.d))saved.ranks[k]=b}}
+function rkMerge(d){if(!d)return;saved.ranks=saved.ranks||{};for(const k in d){const a=saved.ranks[k],b=d[k];if(b&&(!a||b.s>a.s||(b.s===a.s&&b.d<a.d)))saved.ranks[k]=b}}
 function renderRanks(){const box=$('#rkBox');if(!box)return;
  if(RKX.i>=0)return rkPaint();
  const n=starTotal(),cur=rkCur();
  box.innerHTML=`<h1>דרגות שחמט</h1><p class="small">אוספים כוכבים באתר, ניגשים למבחן, ומקבלים דרגה ותעודה. כל מבחן: ${RK_N} שאלות, עוברים עם ${RK_PASS} תשובות נכונות. אפשר לנסות שוב כמה שרוצים.</p>
  <div class="rkme">${rkFigImg(cur,'big')}<div><span class="small">הדרגה שלי</span><b>${rkName(cur)}</b><span class="small">★ ${n} כוכבים</span></div></div>
  <div class="rklist">${RANKS.map((r,i)=>{const pass=saved.ranks&&saved.ranks[i],next=i===cur+1,ok=n>=r[0];
-  const st=pass?`<span class="rkok">✓ עברתם · ${pass.s}/${pass.n} · ${fmtDate(pass.d)}</span><button class="btn" data-cert="${i}">התעודה שלי</button>`
-   :next?(ok?`<button class="btn go" data-ex="${i}">למבחן!</button>`:`<span class="small">עוד ${r[0]-n} כוכבים כדי לגשת למבחן</span><div class="prog"><i style="width:${Math.round(n/r[0]*100)}%"></i></div>`)
+  const st=pass?`<span class="rkok">✓ עברתם · ${pass.s}/${pass.n} · ${fmtDate(pass.d)}</span><span class="rkbtns"><button class="btn" data-cert="${i}">התעודה שלי</button>${pass.s<pass.n?`<button class="btn" data-ex="${i}">שיפור ציון</button>`:''}</span>`
+   :next?(!ok?`<span class="small">עוד ${r[0]-n} כוכבים כדי לגשת למבחן</span><div class="prog"><i style="width:${Math.round(n/r[0]*100)}%"></i></div>`
+     :rkCanTry(i)?`<button class="btn go" data-ex="${i}">למבחן!</button>`
+     :`<span class="small">👑 מבחן המלך נפתח רק למי שקיבל 10/10 בכל המבחנים הקודמים. עוד לשפר: ${rkImperfect().map(j=>RANKS[j][1]).join(', ')}</span>`)
    :`<span class="small">🔒 קודם עוברים את דרגת ${RANKS[i-1][1]}</span>`;
   return `<div class="rkcard ${pass?'got':''} ${next?'next':''}">${rkFigImg(i)}<div class="rkt"><b>${r[1]}</b><span class="small">${RK_INFO[i]}</span>${st}</div></div>`}).join('')}</div>`;
  box.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>rkStart(+b.dataset.ex));
  box.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>rkCert(+b.dataset.cert));
 }
-function rkStart(i){if(i!==rkCur()+1||starTotal()<RANKS[i][0])return;Object.assign(RKX,{i,qs:rkBuild(i),qi:0,ans:[],sel:null,shown:false,mv:null});RKX.c=new Chess(RKX.qs[0].f);siteBump&&siteBump('ranks');rkPaint()}
+function rkStart(i){if(!(rkPassed(i)||rkCanTry(i)))return;Object.assign(RKX,{prev:rkPassed(i)?saved.ranks[i].s:-1,i,qs:rkBuild(i),qi:0,ans:[],sel:null,shown:false,mv:null});RKX.c=new Chess(RKX.qs[0].f);siteBump&&siteBump('ranks');rkPaint()}
 function rkPaint(){const box=$('#rkBox');if(!box)return;const X=RKX;
  if(X.qi>=X.qs.length)return rkEnd();
  const q=X.qs[X.qi],side=q.f.split(' ')[1],last=X.ans[X.qi];
@@ -5318,12 +5324,13 @@ function rkMove(from,to){const X=RKX,c=X.c,q=X.qs[X.qi];if(X.ans[X.qi]!==undefin
  if(ok){c.move({from,to,promotion:'q'});X.mv={from,to};typeof qzGood==='function'&&qzGood()}
  else{const s=qzSolution(q);X.sol=s.san;X.mv=s.from?{from:s.from,to:s.to}:null;try{if(s.from)c.move({from:s.from,to:s.to,promotion:'q'})}catch(e){}typeof qzBad==='function'&&qzBad()}
  rkPaint()}
-function rkEnd(){const X=RKX,box=$('#rkBox'),s=X.ans.filter(x=>x).length,n=X.qs.length,pass=s>=RK_PASS,i=X.i;
- if(pass&&!rkPassed(i)){saved.ranks=saved.ranks||{};saved.ranks[i]={d:new Date().toISOString().slice(0,10),s,n};save();stars();typeof qzFanfare==='function'&&qzFanfare()}
- box.innerHTML=`<div class="rkend ${pass?'ok':''}">${rkFigImg(i,'big '+(pass?'jump':''))}<h1>${pass?`עברתם! אתם בדרגת ${RANKS[i][1]} 🎉`:'כמעט! עוד קצת אימון'}</h1>
- <p class="qprank">${s} תשובות נכונות מתוך ${n}${pass?'':` · צריך ${RK_PASS} כדי לעבור`}</p>
- <div class="row" style="justify-content:center">${pass?`<button class="btn go" id="rkC">התעודה שלי</button>`:`<button class="btn go" id="rkR">לנסות שוב</button>`}<button class="btn" id="rkB">לכל הדרגות</button></div>
- ${pass?'':`<p class="small">טיפ: ${i<5?'חזרו לשיעורים בקורס על הנושאים של הדרגה, ותרגלו חידות.':'תרגלו במירוץ החידות ובחידות מט בשני מהלכים.'}</p>`}</div>`;
+function rkEnd(){const X=RKX,box=$('#rkBox'),s=X.ans.filter(x=>x).length,n=X.qs.length,pass=s>=RK_PASS,i=X.i,re=X.prev>=0,better=pass&&s>X.prev;
+ if(better){saved.ranks=saved.ranks||{};saved.ranks[i]={d:new Date().toISOString().slice(0,10),s,n};save();stars();typeof qzFanfare==='function'&&qzFanfare()}
+ const h=re?(better?`שיפרתם את הציון! ${X.prev} ← ${s} 🎉`:`הציון הקודם (${X.prev}/${n}) נשמר`):pass?`עברתם! אתם בדרגת ${RANKS[i][1]} 🎉`:'כמעט! עוד קצת אימון';
+ box.innerHTML=`<div class="rkend ${pass?'ok':''}">${rkFigImg(i,'big '+(better?'jump':''))}<h1>${h}</h1>
+ <p class="qprank">${s} תשובות נכונות מתוך ${n}${pass||re?'':` · צריך ${RK_PASS} כדי לעבור`}</p>
+ <div class="row" style="justify-content:center">${rkPassed(i)?`<button class="btn go" id="rkC">התעודה שלי</button>`:''}${!pass||re&&!better&&saved.ranks[i].s<n?`<button class="btn${rkPassed(i)?'':' go'}" id="rkR">לנסות שוב</button>`:''}<button class="btn" id="rkB">לכל הדרגות</button></div>
+ ${pass&&(!re||better)?'':`<p class="small">טיפ: ${i<5?'חזרו לשיעורים בקורס על הנושאים של הדרגה, ותרגלו חידות.':'תרגלו במירוץ החידות ובחידות מט בשני מהלכים.'}</p>`}</div>`;
  RKX.i=-1;
  if($('#rkC'))$('#rkC').onclick=()=>rkCert(i);if($('#rkR'))$('#rkR').onclick=()=>rkStart(i);$('#rkB').onclick=()=>renderRanks();
 }
@@ -5342,6 +5349,7 @@ function rkCert(i){const p=saved.ranks&&saved.ranks[i];if(!p)return;
  const close=()=>{ov.remove();document.body.classList.remove('certon')};
  $('#ctX').onclick=close;$('#ctP').onclick=()=>window.print();
 }
+function rkNextTxt(n){const i=rkCur()+1,nx=RANKS[i];if(!nx)return 'הגעת לדרגה הגבוהה ביותר — מלך!';if(n<nx[0])return `עוד ${nx[0]-n} כוכבים כדי לגשת למבחן דרגת ${nx[1]}`;if(!rkCanTry(i))return 'למבחן המלך צריך 10/10 בכל המבחנים הקודמים — אפשר לשפר ציון';return `מוכנים! ניגשים למבחן דרגת ${nx[1]}`}
 /* ===== homework: instructor assignments + club report ===== */
 let HW=[],HWA={club:'',clubs:null,kids:null,prog:null,list:null,sel:[],cat:'',n:5,title:'',due:'',busy:false,sure:''};
 const hwDay=(d=0)=>{const x=new Date(Date.now()+d*864e5);return x.toISOString().slice(0,10)};
@@ -5356,8 +5364,7 @@ async function hwLoad(){HW=[];const nav=$('#hwNav');if(nav)nav.hidden=true;
  try{const {data}=await sb.from('assignments').select('id,title,items,due,created_at').eq('club_id',me.club_id).gte('created_at',new Date(Date.now()-60*864e5).toISOString()).order('created_at',{ascending:false}).limit(20);HW=data||[]}catch(e){HW=[]}
  if(nav)nav.hidden=!HW.length;if(location.hash==='#home'||location.hash==='')hwBanner();if(location.hash==='#tasks')renderTasks()}
 const hwOpen=()=>HW.filter(a=>{const [d,n]=hwProg(a,saved.badges,saved.solved);return d<n});
-function hwBanner(){const h=$('#home2');if(!h)return;const old=$('#hwBan');if(old)old.remove();const n=hwOpen().length;if(!n)return;
- const a=document.createElement('a');a.id='hwBan';a.className='hwban';a.href='#tasks';a.innerHTML=`<b>📋 ${n===1?'יש לך משימה מהמדריך':`יש לך ${n} משימות מהמדריך`}</b><span>לחצו כדי לראות מה צריך לעשות</span>`;h.prepend(a)}
+function hwBanner(){if(typeof dPaint==='function')dPaint()}
 function renderTasks(){const box=$('#hwBox');if(!box)return;
  if(!me||me.role!=='kid'){box.innerHTML='<h1>המשימות שלי</h1><p>כאן יופיעו משימות מהמדריך. צריך להתחבר עם שם המשתמש מהחוג.</p><a class="btn go" href="#login">כניסה</a>';return}
  if(!HW.length){box.innerHTML='<h1>המשימות שלי</h1><p>אין כרגע משימות. כל הכבוד! אפשר להמשיך <a href="#course">בקורס</a> או <a href="#puzzles">בחידות</a>.</p>';return}
@@ -5428,6 +5435,49 @@ function hwaReport(){const club=HWA.clubs.find(c=>c.id===HWA.club)||{},K=HWA.kid
  <table class="st"><thead><tr><th>תלמיד</th><th>דרגה</th><th>שיעורים</th><th>חידות</th><th>★</th><th>משימות שהושלמו</th><th>פעילות אחרונה</th></tr></thead><tbody>${K.map(k=>{const p=PR[k.id]||{},hd=HWA.list.filter(a=>{const [d,n]=hwProg(a,p.badges||[],p.solved||[]);return d>=n}).length;
   return `<tr><td>${esc(k.display_name)}</td><td>${rkName(kidRank(p))}</td><td class="n">${(p.badges||[]).length}</td><td class="n">${(p.solved||[]).length}</td><td class="n">${p.stars||0}</td><td class="n">${hd}/${HWA.list.length}</td><td>${when(p.updated_at)}</td></tr>`}).join('')}</tbody></table></div>`;
  document.body.appendChild(ov);document.body.classList.add('certon');const close=()=>{ov.remove();document.body.classList.remove('certon')};$('#rpX').onclick=close;$('#rpP').onclick=()=>window.print()}
+/* ===== daily journey: goal, streak, companion ===== */
+const DG={p:3,g:1};
+const dToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
+const dShift=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+function dDay(){const t=dToday();if(!saved.day||saved.day.d!==t)saved.day={d:t,p:0,g:0,l:0,done:false};return saved.day}
+function dStreak(){const s=saved.streak||{n:0,last:'',best:0},t=dToday();return (s.last===t||s.last===dShift(t,-1))?s.n:0}
+function dWeek(){const t=dToday(),h=(saved.streak&&saved.streak.days)||[];return Array.from({length:7},(_,i)=>{const d=dShift(t,i-6);return {d,on:h.includes(d),today:d===t}})}
+function dayBump(k){const d=dDay();d[k]=(d[k]||0)+1;
+ if(!d.done&&d.p>=DG.p&&d.g>=DG.g){d.done=true;const t=d.d,s=saved.streak||{n:0,last:'',best:0,days:[]};
+  if(s.last!==t){s.n=s.last===dShift(t,-1)?s.n+1:1;s.last=t;s.best=Math.max(s.best||0,s.n);s.days=[...(s.days||[]).filter(x=>x>=dShift(t,-13)),t]}
+  saved.streak=s;save();if(location.hash==='#home'||location.hash==='')dPaint();setTimeout(()=>{fxConfetti(3200);dCelebrate(s.n)},700);return}
+ save();if(location.hash==='#home'||location.hash==='')dPaint()}
+function dCelebrate(n){const o=document.createElement('div');o.className='dcel';
+ o.innerHTML=`<div class="dcelc">${cg('king','dcelf')}<div class="dflame big">🔥<b>${n}</b></div><h2>השלמתם את היעד היומי!</h2><p>${n>1?`רצף של ${n} ימים ברציפות. ממשיכים מחר!`:'זה היום הראשון ברצף. חוזרים מחר כדי להגדיל אותו!'}</p><button class="btn go">יש!</button></div>`;
+ document.body.appendChild(o);const c=()=>o.remove();o.querySelector('.btn').onclick=c;o.onclick=e=>{if(e.target===o)c()};setTimeout(()=>o.classList.add('on'),20)}
+function dMerge(d){if(!d)return;
+ if(d.streak&&(!saved.streak||(d.streak.last||'')>(saved.streak.last||'')))saved.streak=d.streak;
+ else if(d.streak&&saved.streak){saved.streak.best=Math.max(saved.streak.best||0,d.streak.best||0);saved.streak.days=[...new Set([...(saved.streak.days||[]),...(d.streak.days||[])])].sort().slice(-14)}
+ if(d.day&&d.day.d===dToday()){const a=dDay();['p','g','l'].forEach(k=>a[k]=Math.max(a[k]||0,d.day[k]||0));a.done=a.done||!!d.day.done}}
+/* companion */
+const BUD=['knight','pawn','queen','bishop','rook','king'],BUDN={knight:'ניצן',pawn:'פיפי',queen:'מלכת הלוח',bishop:'רוני',rook:'צביקה',king:'המלך עוזי'};
+function dBuddy(){const i=(new Date().getDate()+(saved.av||0))%BUD.length;return BUD[i]}
+function dMsg(){const d=dDay(),nm=saved.name?` ${saved.name}`:'',h=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'Asia/Jerusalem'});
+ const hi=h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';
+ const hw=typeof hwOpen==='function'?hwOpen().length:0;
+ if(hw)return [`${hi}${nm}! יש לך ${hw===1?'משימה':hw+' משימות'} מהמדריך 📋`,'#tasks','למשימות'];
+ if(!saved.badges.length&&!saved.solved.length&&!saved.wins)return [`${hi}${nm}! אני ${BUDN[dBuddy()]}. בואו נתחיל בשיעור הראשון — זה לוקח רק כמה דקות.`,'#course','לשיעור הראשון'];
+ const nx=RANKS[rkCur()+1];if(nx&&rkCanTry&&rkCanTry(rkCur()+1))return [`${hi}${nm}! אתם מוכנים למבחן דרגת ${nx[1]}. מצליחים?`,'#ranks','למבחן'];
+ if(d.done)return [`כל הכבוד${nm}! השלמתם את היעד של היום 🎉 רוצים עוד אתגר?`,'#rush','למירוץ חידות'];
+ const pl=Math.max(0,DG.p-d.p),gl=Math.max(0,DG.g-d.g);
+ if(pl)return [`${hi}${nm}! עוד ${pl===1?'חידה אחת':pl+' חידות'}${gl?' ומשחק אחד':''} ואתם משלימים את היעד היומי.`,'#puzzles','לחידות'];
+ return [`${hi}${nm}! נשאר רק משחק אחד ליעד של היום. נגד מי תשחקו?`,'#play','למשחק']}
+function dRing(v,max,col,icon,lbl){const f=Math.min(1,v/max),R=26,C=2*Math.PI*R;
+ return `<div class="dring ${f>=1?'full':''}"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="trk"/><circle cx="32" cy="32" r="${R}" class="val" style="stroke:${col};stroke-dasharray:${C*f} ${C}"/></svg><span class="ic">${f>=1?'✓':icon}</span><b>${Math.min(v,max)}/${max}</b><small>${lbl}</small></div>`}
+function dHtml(){const d=dDay(),st=dStreak(),[msg,href,cta]=dMsg(),b=dBuddy();
+ return `<section class="dj" id="dj" aria-label="המסע של היום">
+ <a class="dbud" href="${href}"><span class="dbudf">${cg(b,'bob')}</span><span class="dsay"><span>${esc(msg)}</span><em>${cta} ←</em></span></a>
+ <div class="dgoal"><div class="dgh"><b>היעד של היום</b><span class="small">${d.done?'הושלם! 🎉':'3 חידות ומשחק אחד'}</span></div>
+  <div class="drings">${dRing(d.p,DG.p,'#2d8cf0','🧩','חידות')}${dRing(d.g,DG.g,'#e5483a','♞','משחק')}${dRing(d.l,1,'#11a39d','📚','בונוס: שיעור')}</div></div>
+ <div class="dstreak"><div class="dflame ${st?'':'off'}">🔥<b>${st}</b></div><span class="small">${st?`ימים ברצף${saved.streak&&saved.streak.best>st?` · שיא ${saved.streak.best}`:''}`:'משלימים יעד ומתחילים רצף'}</span>
+  <div class="dweek">${dWeek().map(x=>`<i class="${x.on?'on':''} ${x.today?'t':''}" title="${x.d}"></i>`).join('')}</div></div>
+ </section>`}
+function dPaint(){const el=$('#dj');if(el)el.outerHTML=dHtml()}
 
 function route(){
  const hq=location.hash.startsWith('#quiz='),hp=location.hash.startsWith('#plan=');let v=hq?'quiz':hp?'plan':['home','adv','advl','course','academy','acad','lesson','play','analysis','events','champs','online','comp','arena','puzzles','rush','me','login','coach','quiz','quizhost','teach','ranks','tasks','hwadm'].includes(location.hash.slice(1))?location.hash.slice(1):(location.hash==='#learn'?'course':'home');
@@ -6350,6 +6400,98 @@ a.btn{text-decoration:none}.tpbar{display:flex;align-items:center;gap:10px;paddi
 .rpt{background:#fff;width:min(1000px,96vw);padding:28px;border-radius:6px;direction:rtl;color:#2b2b3a}
 .rpt h1{margin:4px 0}
 @media print{.rpt{width:auto;box-shadow:none;padding:10mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}body.certon .rpt ~ *{display:none}}
+.rkbtns{display:flex;gap:8px;flex-wrap:wrap}
+/* ===================== design upgrade v53 ===================== */
+/* ---- daily journey ---- */
+.dj{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.1fr) minmax(0,.75fr);gap:14px;margin:18px 0 6px;align-items:stretch}
+.dj>*{background:var(--glass,#fff);backdrop-filter:blur(10px);border-radius:24px;box-shadow:0 14px 32px -18px rgba(60,30,10,.35),inset 0 0 0 1px rgba(35,28,23,.07);padding:14px 16px}
+.dbud{display:flex;align-items:flex-end;gap:12px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,#fff7e0,#ffe9b8)!important;position:relative;overflow:visible;min-height:132px}
+.dbudf{flex:none;width:96px;height:116px;margin:-26px 0 -14px;display:flex;align-items:flex-end;justify-content:center}
+.dbudf .cg{width:100%;height:auto;max-height:130px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(80,40,0,.25))}
+.dbudf .cg.bob{animation:dbob 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes dbob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-3deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-4px) rotate(3deg)}}
+.dsay{position:relative;background:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 4px 0 rgba(180,120,0,.25);flex:1;display:flex;flex-direction:column;gap:6px;font-size:16.5px;line-height:1.35;animation:dpop .5s cubic-bezier(.3,1.6,.6,1) both;align-self:center}
+.dsay::before{content:"";position:absolute;inset-inline-start:-9px;bottom:22px;border:9px solid transparent;border-inline-end-color:#fff;border-inline-start:0}
+.dsay em{font-style:normal;font-weight:800;color:#c2410c;font-size:15px}
+.dbud:hover .dsay em{text-decoration:underline}
+@keyframes dpop{from{opacity:0;transform:scale(.85) translateY(6px)}to{opacity:1;transform:none}}
+.dgoal{display:flex;flex-direction:column;gap:8px}
+.dgh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dgh b{font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:20px}
+.drings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dring{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.dring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.dring circle{fill:none;stroke-width:7;stroke-linecap:round}.dring .trk{stroke:rgba(35,28,23,.09)}.dring .val{transition:stroke-dasharray .8s cubic-bezier(.3,1.2,.5,1)}
+.dring .ic{position:absolute;top:0;left:50%;width:64px;height:64px;margin-left:-32px;display:grid;place-items:center;font-size:22px}
+.dring.full .ic{font-size:26px;font-weight:900;color:#16a34a;animation:dpop .5s both}
+.dring b{font-size:15px}.dring small{font-size:12px;color:var(--soft);line-height:1.15}
+.dstreak{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.dflame{font-size:34px;line-height:1;display:flex;align-items:center;gap:4px;animation:dflk 1.6s ease-in-out infinite}
+.dflame b{font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:40px;color:#ea580c}
+.dflame.off{filter:grayscale(1);opacity:.45;animation:none}.dflame.off b{color:var(--soft)}
+.dflame.big{font-size:56px;justify-content:center}.dflame.big b{font-size:64px}
+@keyframes dflk{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(-2deg)}}
+.dweek{display:flex;gap:5px;margin-top:4px}.dweek i{width:13px;height:13px;border-radius:50%;background:rgba(35,28,23,.1)}
+.dweek i.on{background:linear-gradient(180deg,#fb923c,#ea580c)}.dweek i.t{outline:2px solid #ea580c;outline-offset:1px}
+@media(max-width:900px){.dj{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dbud{grid-column:1/-1}}
+@media(max-width:520px){.dj{gap:10px;grid-template-columns:minmax(0,1fr)}.dstreak{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px 14px}.dweek{margin:0}.dbudf{width:78px;height:96px}.dsay{font-size:15.5px}.dring svg,.dring .ic{width:54px;height:54px}.dring .ic{margin-left:-27px;font-size:19px}.dflame b{font-size:34px}}
+/* celebration */
+.dcel{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(20,16,30,.55);opacity:0;transition:opacity .25s}
+.dcel.on{opacity:1}
+.dcelc{background:#fff;border-radius:28px;padding:26px 30px;text-align:center;max-width:min(420px,90vw);box-shadow:0 30px 60px rgba(0,0,0,.35);transform:scale(.7);transition:transform .45s cubic-bezier(.3,1.6,.6,1)}
+.dcel.on .dcelc{transform:none}
+.dcelc .dcelf{width:110px;margin:-80px auto 0;display:block;filter:drop-shadow(0 10px 10px rgba(0,0,0,.25));animation:dbob 2s ease-in-out infinite}
+.dcelc h2{font-family:"Secular One",Rubik,sans-serif;font-weight:400;font-size:28px;margin:6px 0}
+/* ---- area colour bands ---- */
+#v-course{--sec:#11a39d;--sec2:#0a6d69;--simg:url(fig-pawn-w.webp)}
+#v-champs{--sec:#b7791f;--sec2:#7c4a03;--simg:url(fig-king-w.webp)}
+#v-academy,#v-acad{--sec:#7b5cd6;--sec2:#4c2fa8;--simg:url(fig-bishop-w.webp)}
+#v-arena{--sec:#7b5cd6;--sec2:#4c2fa8;--simg:url(fig-rook-w.webp)}
+#v-ranks{--sec:#f0a500;--sec2:#b45309;--simg:url(fig-king-w.webp)}
+#v-tasks{--sec:#ff7a1a;--sec2:#c2410c;--simg:url(fig-pawn-w.webp)}
+#v-teach,#v-hwadm{--sec:#0e7490;--sec2:#164e63;--simg:url(fig-queen-w.webp)}
+#v-coach{--sec:#475569;--sec2:#1e293b;--simg:url(fig-king-w.webp)}
+#v-quiz,#v-quizhost{--sec:#e84393;--sec2:#a21caf;--simg:url(fig-queen-w.webp)}
+#v-events{--sec:#2d8cf0;--sec2:#1e40af;--simg:url(fig-knight-w.webp)}
+#v-comp{--sec:#e5483a;--sec2:#991b1b;--simg:url(fig-queen-w.webp)}
+#v-online{--sec:#16a34a;--sec2:#166534;--simg:url(fig-knight-w.webp)}
+#v-puzzles{--sec:#2d8cf0;--sec2:#1e40af;--simg:url(fig-bishop-w.webp)}
+#v-play{--sec:#e5483a;--sec2:#991b1b;--simg:url(fig-knight-w.webp)}
+#v-rush{--sec:#ff7a1a;--sec2:#c2410c;--simg:url(fig-queen-w.webp)}
+:is(#v-course,#v-champs,#v-academy,#v-arena,#v-ranks,#v-tasks,#v-hwadm,#v-teach,#v-coach,#v-quiz,#v-quizhost,#v-events,#v-comp,#v-online,#v-puzzles,#v-play,#v-rush) .panel>h1:first-child,
+:is(#v-teach,#v-hwadm,#v-events) .panel>:is(.tphead,.evhd):first-child{
+ position:relative;margin:-22px -22px 16px;padding:24px 22px 22px;padding-inline-end:clamp(96px,14vw,150px);min-height:92px;
+ color:#fff;border-radius:26px 26px 0 0;
+ background:linear-gradient(135deg,var(--sec),var(--sec2));
+ box-shadow:inset 0 -6px 0 rgba(0,0,0,.12);overflow:visible;isolation:isolate}
+:is(#v-course,#v-champs,#v-academy,#v-arena,#v-ranks,#v-tasks,#v-hwadm,#v-teach,#v-coach,#v-quiz,#v-quizhost,#v-events,#v-comp,#v-online,#v-puzzles,#v-play,#v-rush) .panel>h1:first-child::before,
+:is(#v-teach,#v-hwadm,#v-events) .panel>:is(.tphead,.evhd):first-child::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;opacity:.5;
+ background-image:conic-gradient(rgba(255,255,255,.09) 25%,transparent 0 50%,rgba(255,255,255,.09) 0 75%,transparent 0);background-size:40px 40px}
+:is(#v-course,#v-champs,#v-academy,#v-arena,#v-ranks,#v-tasks,#v-hwadm,#v-teach,#v-coach,#v-quiz,#v-quizhost,#v-events,#v-comp,#v-online,#v-puzzles,#v-play,#v-rush) .panel>h1:first-child::after,
+:is(#v-teach,#v-hwadm,#v-events) .panel>:is(.tphead,.evhd):first-child::after{
+ content:"";position:absolute;inset-inline-end:clamp(10px,2vw,24px);bottom:0;width:clamp(78px,11vw,118px);height:calc(100% + 26px);
+ background:var(--simg) no-repeat center bottom/contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.28));pointer-events:none;animation:sbob 4s ease-in-out infinite}
+@keyframes sbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+:is(#v-teach,#v-hwadm,#v-events) .panel>:is(.tphead,.evhd):first-child h1{color:#fff}
+:is(#v-teach,#v-hwadm,#v-events) .panel>:is(.tphead,.evhd):first-child .small{color:rgba(255,255,255,.88)}
+:is(#v-teach,#v-hwadm) .tphead .btn:not(.go){background:rgba(255,255,255,.92)}
+#v-puzzles .panel>h1:first-child,#v-play .panel>h1:first-child,#v-rush .panel>h1:first-child{font-size:clamp(20px,1.9vw,26px);padding-inline-end:96px;min-height:76px}
+#v-puzzles .panel>h1:first-child::after,#v-play .panel>h1:first-child::after,#v-rush .panel>h1:first-child::after{width:80px}
+@media(max-width:520px){
+ :is(#v-course,#v-champs,#v-academy,#v-arena,#v-ranks,#v-tasks,#v-hwadm,#v-teach,#v-coach,#v-quiz,#v-quizhost,#v-events,#v-comp,#v-online,#v-puzzles,#v-play,#v-rush) .panel>h1:first-child{margin:-22px -22px 14px;padding:18px 18px 16px;padding-inline-end:86px;min-height:74px}
+}
+@media (prefers-reduced-motion:reduce){.dbudf .cg.bob,.dflame,.dcelc .dcelf,.panel>h1:first-child::after{animation:none!important}}
+/* ---- polish ---- */
+.modes2 .m2{transition:transform .18s cubic-bezier(.3,1.5,.6,1),box-shadow .18s}
+.modes2 .m2:hover{transform:translateY(-5px) rotate(-.4deg)}
+.modes2 .m2:hover .art .a{transform:translateY(-6px) scale(1.04)}
+.modes2 .m2 .art .a{transition:transform .25s cubic-bezier(.3,1.5,.6,1)}
+.btn:active:not(:disabled){transform:translateY(3px)}
+@media(max-width:700px){
+ .heroboard{display:none!important}
+ .hero2{padding:20px 18px!important}
+ .hero2 h1{font-size:34px!important}
+}
 </style>
 </body>
 </html>
