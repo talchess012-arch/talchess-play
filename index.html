@@ -3004,9 +3004,10 @@ async function renderJoin(el){
  if(pend){el.innerHTML=`<b>הצטרפות לקבוצה:</b> הבקשה להצטרף ל"${esc(pend.club_name)}" מחכה לאישור של המדריך. <button class="btn" id="jcx" style="min-height:34px;padding:2px 12px">ביטול הבקשה</button>`;
   el.querySelector('#jcx').onclick=async()=>{await sb.rpc('cancel_join_request');renderJoin(el)};return}
  el.innerHTML=`<b>יש לכם קוד קבוצה מהמדריך?</b> <span class="small">אחרי שהמדריך יאשר, תופיעו בטבלת הדירוג של הקבוצה והוא יראה את ההתקדמות שלכם.</span>
- <div class="row"><input class="inp" id="jci" maxlength="6" dir="ltr" placeholder="קוד הצטרפות" style="max-width:180px;text-transform:uppercase"><button class="btn go" id="jcb">שליחת בקשה</button></div><div class="small" id="jcm"></div>`;
+ <div class="row"><input class="inp" id="jci" maxlength="6" dir="ltr" placeholder="קוד הצטרפות" style="max-width:180px;text-transform:uppercase"><input class="inp" id="jfn" maxlength="40" placeholder="שם מלא — רק המדריך רואה" style="max-width:260px"><button class="btn go" id="jcb">שליחת בקשה</button></div><div class="small" id="jcm"></div>`;
  el.querySelector('#jcb').onclick=async()=>{const c=el.querySelector('#jci').value.trim().toUpperCase(),mm=el.querySelector('#jcm');if(c.length<6){mm.textContent='הקוד בן 6 תווים.';return}
-  const {data,error}=await sb.rpc('request_join',{p_code:c});
+  const fn=el.querySelector('#jfn').value.trim().replace(/\s+/g,' ');if(fn.length<2){mm.textContent='צריך לכתוב שם מלא, כדי שהמדריך יזהה אתכם. רק הוא יראה אותו.';return}
+  const {data,error}=await sb.rpc('request_join',{p_code:c,p_full_name:fn});
   if(error){mm.textContent=/bad code/.test(error.message)?'הקוד לא נכון, או שההרשמה לקבוצה סגורה. בדקו עם המדריך.':/too many/.test(error.message)?'יותר מדי ניסיונות. נסו שוב בעוד שעה.':/already/.test(error.message)?'אתם כבר בקבוצה.':'לא הצלחנו לשלוח: '+error.message;return}
   toast(`הבקשה להצטרף ל"${data}" נשלחה למדריך.`);renderJoin(el)}}
 function renderMe(){
@@ -3252,7 +3253,7 @@ function afterAuth(){
 async function logout(){if(sb)try{await sb.auth.signOut()}catch(e){}me=null;try{localStorage.removeItem('tc_prem')}catch(e){}Object.assign(saved,JSON.parse(JSON.stringify(DEF)),{name:'',av:0});store.set(saved);toast('התנתקת. ההתקדמות שלך שמורה בחשבון.');location.hash='#home';afterAuth()}
 let SIGNUP=false;
 const PRIV_TXT=`<b>מה נשמר עליכם:</b> הכינוי, שם המשתמש, הסיסמה (מוצפנת) וההתקדמות באתר: דירוגים, כוכבים ושיעורים. לא נשמרים מייל, טלפון, כתובת או מיקום.
- הכינוי מופיע בטבלאות הדירוג ובמשחק אונליין, לכן <b>לא כותבים שם מלא</b>. אם תצטרפו לקבוצה, המדריך שלה יראה את ההתקדמות שלכם.
+ הכינוי מופיע בטבלאות הדירוג ובמשחק אונליין, לכן <b>לא כותבים שם מלא</b>. אם תצטרפו לקבוצה, תכתבו גם שם מלא — רק המדריך של הקבוצה יראה אותו, יחד עם ההתקדמות שלכם.
  אפשר למחוק את החשבון בכל רגע מהעמוד "הפרופיל שלי".`;
 async function fnCall(name,body){const {data,error}=await sb.functions.invoke(name,{body});if(error){let d='';try{d=(await error.context.json()).error}catch(_){}throw new Error(d||error.message)}return data}
 function renderSignup(box){
@@ -3262,6 +3263,7 @@ function renderSignup(box){
   <h2>שם משתמש</h2><input class="inp" id="su" maxlength="16" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="אותיות באנגלית ומספרים, למשל dani2015"><div class="small" id="suM">3–16 תווים: אותיות באנגלית קטנות, מספרים או _ . מתחיל באות.</div>
   <h2>סיסמה</h2><input class="inp" id="sp" type="password" dir="ltr" placeholder="לפחות 6 תווים"><input class="inp" id="sp2" type="password" dir="ltr" placeholder="שוב את אותה סיסמה" style="margin-top:8px">
   <h2>קוד קבוצה <span class="small">(לא חובה)</span></h2><input class="inp" id="sg" maxlength="6" dir="ltr" autocapitalize="characters" placeholder="אם המדריך נתן לכם קוד הצטרפות">
+  <div id="sfnW" hidden><h2>שם מלא <span class="small">(רק המדריך של הקבוצה רואה)</span></h2><input class="inp" id="sfn" maxlength="40" placeholder="שם פרטי ושם משפחה, כדי שהמדריך יזהה אתכם"></div>
   <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0" aria-hidden="true"><input id="sw" name="website" tabindex="-1" autocomplete="off"></div>
   <div class="privbox small">${PRIV_TXT}</div>
   <label class="chk"><input type="checkbox" id="sc"> הורה (או מבוגר אחראי) אישר לי להירשם, וקראנו מה נשמר עליי.</label>
@@ -3269,21 +3271,23 @@ function renderSignup(box){
  </form><div class="say" id="smsg" hidden></div>`;
  const m=$('#smsg'),say=(t,k='')=>{m.hidden=false;m.className='say '+k;m.innerHTML=t};
  $('#toLI').onclick=()=>{SIGNUP=false;renderLogin()};
+ $('#sg').oninput=()=>{$('#sfnW').hidden=!$('#sg').value.trim()};
  const fmt=v=>/^[a-z][a-z0-9_]{2,15}$/.test(v)&&!/^tc\d/.test(v);let ct=0;
  $('#su').oninput=()=>{const v=$('#su').value.trim().toLowerCase(),e=$('#suM');clearTimeout(ct);if(!v){e.textContent='3–16 תווים: אותיות באנגלית קטנות, מספרים או _ . מתחיל באות.';e.className='small';return}
   if(!fmt(v)){e.textContent='רק אותיות באנגלית, מספרים ו-_ , מתחיל באות, 3–16 תווים.';e.className='small bad';return}
   e.textContent='בודקים…';e.className='small';ct=setTimeout(async()=>{try{const r=await fnCall('signup',{action:'check',username:v});e.textContent=r.ok?'✓ השם פנוי':'השם תפוס, נסו שם אחר.';e.className='small '+(r.ok?'ok':'bad')}catch(_){e.textContent='';}},450)};
  $('#sf').onsubmit=async ev=>{ev.preventDefault();if(!sb)return say('אין חיבור לשרת. בדקו את החיבור לאינטרנט.','bad');
-  const name=$('#sn').value.trim(),u=$('#su').value.trim().toLowerCase(),p1=$('#sp').value,p2=$('#sp2').value,g=$('#sg').value.trim().toUpperCase();
+  const name=$('#sn').value.trim(),u=$('#su').value.trim().toLowerCase(),p1=$('#sp').value,p2=$('#sp2').value,g=$('#sg').value.trim().toUpperCase(),fn=$('#sfn').value.trim().replace(/\s+/g,' ');
   if(!name)return say('צריך לבחור כינוי.','bad');if(name.split(/\s+/).length>=3)return say('נראה כמו שם מלא. עדיף רק שם פרטי או כינוי.','bad');
   if(!fmt(u))return say('שם המשתמש לא תקין: רק אותיות באנגלית, מספרים ו-_ , מתחיל באות.','bad');
   if(p1.length<6)return say('הסיסמה קצרה מדי — לפחות 6 תווים.','bad');if(p1!==p2)return say('שתי הסיסמאות לא זהות.','bad');
+  if(g&&fn.length<2)return say('כדי להצטרף לקבוצה צריך לכתוב שם מלא. רק המדריך של הקבוצה יראה אותו.','bad');
   if(!$('#sc').checked)return say('צריך אישור של הורה או מבוגר אחראי.','bad');
   $('#sgo').disabled=true;say('נרשמים…');
   try{await fnCall('signup',{action:'signup',username:u,password:p1,display_name:name,avatar:saved.av||0,consent:true,website:$('#sw').value});
    const {error}=await sb.auth.signInWithPassword({email:`${u}@${KID_DOMAIN}`,password:p1});if(error)throw error;
    await sbLoad();SIGNUP=false;let extra='';
-   if(g){try{const {data:cn,error:je}=await sb.rpc('request_join',{p_code:g});if(je)throw je;extra=` בקשת ההצטרפות לקבוצה "${cn}" נשלחה למדריך.`}catch(e){extra=' קוד הקבוצה לא התקבל — אפשר לנסות שוב מהעמוד "הפרופיל שלי".'}}
+   if(g){try{const {data:cn,error:je}=await sb.rpc('request_join',{p_code:g,p_full_name:fn});if(je)throw je;extra=` בקשת ההצטרפות לקבוצה "${cn}" נשלחה למדריך.`}catch(e){extra=' קוד הקבוצה לא התקבל — אפשר לנסות שוב מהעמוד "הפרופיל שלי".'}}
    toast(`ברוכים הבאים, ${name}!${extra}`);location.hash='#me'}
   catch(e){$('#sgo').disabled=false;const t=String(e.message||e);say(t==='taken'?'שם המשתמש תפוס. בחרו שם אחר.':t==='busy'?'יש עכשיו הרבה הרשמות. נסו שוב בעוד כמה דקות.':'ההרשמה לא הצליחה: '+esc(t),'bad')}};
 }
@@ -3366,6 +3370,7 @@ async function renderCoach(){
  const {data:kids}=ids.length?await sb.from('profiles').select('id,username,display_name,avatar,club_id,self_signup').in('club_id',ids).eq('role','kid').order('display_name'):{data:[]};
  const {data:prog}=kids&&kids.length?await sb.from('progress').select('user_id,game_rating,puzzle_rating,stars,updated_at,ranks:data->ranks').in('user_id',kids.map(k=>k.id)):{data:[]};
  const P=Object.fromEntries((prog||[]).map(p=>[p.user_id,p]));
+ let MN={};if(kids&&kids.length){try{const {data:mn}=await sb.from('member_names').select('user_id,full_name').in('user_id',kids.map(k=>k.id));MN=Object.fromEntries((mn||[]).map(x=>[x.user_id,x.full_name]))}catch(e){}}
  const {data:subs}=kids&&kids.length?await sb.from('subscriptions').select('user_id,plan,expires_at').in('user_id',kids.map(k=>k.id)):{data:[]};
  const S=Object.fromEntries((subs||[]).map(x=>[x.user_id,x]));
  const subCell=k=>{const x=S[k.id],act=x&&new Date(x.expires_at)>new Date();return `<td class="subcell">${act?`<span class="on">פעיל עד ${fmtDate(x.expires_at)}</span>`:x?`<span class="off">הסתיים ${fmtDate(x.expires_at)}</span>`:'<span class="off">—</span>'}<div class="subbtns">${PLANS.map(p=>`<button class="btn" data-sub="${k.id}" data-plan="${p.id}">${act?'+':''}${p.name}</button>`).join(' ')}${x?` <button class="btn" data-unsub="${k.id}">${delSure==='u'+k.id?'בטוח?':'ביטול'}</button>`:''}</div></td>`};
@@ -3380,9 +3385,9 @@ async function renderCoach(){
     <div class="jcode"><span>מדריך החוג:</span><select class="inp ci" data-ci="${c.id}" aria-label="מדריך החוג"><option value="">— בלי מדריך —</option>${INS.map(i=>`<option value="${i.id}" ${c.instructor_id===i.id?'selected':''}>${esc(i.display_name)}</option>`).join('')}</select><small>${INS.length?'המדריך יוכל לאשר בקשות הצטרפות לחוג ולנהל את קוד ההצטרפות':'עוד אין מדריכים — מוסיפים בשורת ההוספה, עם "מדריך"'}</small></div>
     <div class="jcode">${c.join_open&&c.join_code?`<span>הרשמה עצמית: <b>פתוחה</b> · קוד הצטרפות <b class="code" dir="ltr">${esc(c.join_code)}</b></span><button class="btn" data-jc="${c.id}" data-jo="1" data-jn="1">קוד חדש</button><button class="btn" data-jc="${c.id}" data-jo="0">סגירה</button>`:`<span>הרשמה עצמית: <b>סגורה</b> · ילדים שנרשמו לבד לא יכולים לבקש להצטרף</span><button class="btn" data-jc="${c.id}" data-jo="1">פתיחה עם קוד הצטרפות</button>`}</div>
     <div class="clubsub"><span>מנוי לכל החוג${ks.length?'':' (אין עדיין ילדים)'}:</span>${PLANS.map(p=>`<button class="btn" data-csub="${c.id}" data-plan="${p.id}" ${ks.length?'':'disabled'}>${delSure==='cs'+c.id+p.id?'בטוח? לחצו שוב':p.name}</button>`).join('')}<small>רק לילדים שאין להם מנוי פעיל</small></div>
-    ${(()=>{const rq=JR.filter(r=>r.club_id===c.id);return rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}${esc(r.display_name)}</span> <span class="n" dir="ltr">${esc(r.username)}</span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:''})()}
+    ${(()=>{const rq=JR.filter(r=>r.club_id===c.id);return rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}<b>${esc(r.full_name||r.display_name)}</b></span> <span class="small">כינוי: ${esc(r.display_name)} · <span dir="ltr">${esc(r.username)}</span></span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:''})()}
    </div>
-   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>דרגה</th><th>נראה לאחרונה</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span>${k.self_signup?' <span class="rtag" title="נרשם לבד והצטרף עם קוד">נרשם לבד</span>':''}</td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${(()=>{let c=-1;for(let i=0;i<6;i++){if(p.ranks&&p.ranks[i])c=i;else break}return rkName(c)})()}</td><td data-seen="${k.id}">${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> ${k.self_signup?`<button class="btn" data-rm="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure==='r'+k.id?'בטוח? לחצו שוב':'הוצאה מהחוג'}</button>`:`<button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
+   ${ks.length?`<table class="st"><thead><tr><th>ילד</th><th>שם משתמש</th><th>משחקים</th><th>חידות</th><th>★</th><th>דרגה</th><th>נראה לאחרונה</th><th>מנוי לאקדמיה</th><th></th></tr></thead><tbody>${ks.map(k=>{const p=P[k.id]||{};return `<tr><td><span class="who2">${avHtml(k.avatar)}${esc(k.display_name)}</span>${k.self_signup?' <span class="rtag" title="נרשם לבד והצטרף עם קוד">נרשם לבד</span>':''}${k.self_signup?`<div class="fulln">${MN[k.id]?esc(MN[k.id]):'<i>אין שם מלא</i>'} <button class="lnk" data-mn="${k.id}" data-cur="${esc(MN[k.id]||'')}" title="עריכת השם המלא (רק אתם והמדריך רואים)">✎</button></div>`:''}</td><td class="n">${esc(k.username)}</td><td class="n">${p.game_rating??1000}</td><td class="n">${p.puzzle_rating??1000}</td><td class="n">${p.stars??0}</td><td>${(()=>{let c=-1;for(let i=0;i<6;i++){if(p.ranks&&p.ranks[i])c=i;else break}return rkName(c)})()}</td><td data-seen="${k.id}">${when(p.updated_at)}</td>${subCell(k)}<td><button class="btn" data-rc="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">קוד חדש</button> ${k.self_signup?`<button class="btn" data-rm="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure==='r'+k.id?'בטוח? לחצו שוב':'הוצאה מהחוג'}</button>`:`<button class="btn" data-del="${k.id}" style="min-height:36px;padding:4px 10px;font-size:14px">${delSure===k.id?'בטוח? לחצו שוב':'מחיקה'}</button>`}</td></tr>`}).join('')}</tbody></table>`:'<p class="small">עדיין אין ילדים בחוג הזה.</p>'}`}).join('')}
   <div id="instAdm"></div>
   <div id="qhistAdm"></div>
   <div id="statsAdm"></div>
@@ -3401,6 +3406,7 @@ async function renderCoach(){
  box.onclick=async e=>{
   const add=e.target.closest('[data-add]'),rc=e.target.closest('[data-rc]'),del=e.target.closest('[data-del]');
   const sub=e.target.closest('[data-sub]'),uns=e.target.closest('[data-unsub]');
+  const mn=e.target.closest('[data-mn]');if(mn){const v=prompt('השם המלא של התלמיד (רק אתם והמדריך רואים אותו):',mn.dataset.cur||'');if(v===null)return;const {error}=await sb.rpc('set_member_name',{p_user:mn.dataset.mn,p_name:v});if(error)return msg('לא הצלחנו לשמור: '+error.message,'bad');await renderCoach();return msg('השם נשמר.','ok')}
   const jc=e.target.closest('[data-jc]'),jok=e.target.closest('[data-jok]'),jno=e.target.closest('[data-jno]'),jall=e.target.closest('[data-jall]'),csub=e.target.closest('[data-csub]'),rm=e.target.closest('[data-rm]');
   try{
    if(add){const club=add.dataset.add,all=parseNames(box.querySelector(`[data-kn="${club}"]`).value);if(!all.length)return msg('כתבו שם של ילד.','bad');
@@ -5475,7 +5481,7 @@ async function staffJoins(el,note){if(!el||!sb||!me)return;
  let JR=[];try{const {data}=await sb.rpc('coach_join_requests');JR=data||[]}catch(e){}
  el.innerHTML=`<h2 class="cbh">הקבוצות שלי · הצטרפות תלמידים</h2>${cl.map(c=>{const rq=JR.filter(r=>r.club_id===c.id);return `<div class="clubtools"><b>${esc(c.name)}</b>
   <div class="jcode">${c.join_open&&c.join_code?`<span>הרשמה עצמית: <b>פתוחה</b> · קוד הצטרפות <b class="code" dir="ltr">${esc(c.join_code)}</b></span><button class="btn" data-jc="${c.id}" data-jo="1" data-jn="1">קוד חדש</button><button class="btn" data-jc="${c.id}" data-jo="0">סגירה</button>`:`<span>הרשמה עצמית: <b>סגורה</b></span><button class="btn" data-jc="${c.id}" data-jo="1">פתיחה עם קוד הצטרפות</button>`}</div>
-  ${rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}${esc(r.display_name)}</span> <span class="n" dir="ltr">${esc(r.username)}</span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:'<div class="small">אין בקשות שמחכות לאישור.</div>'}</div>`}).join('')}
+  ${rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}<b>${esc(r.full_name||r.display_name)}</b></span> <span class="small">כינוי: ${esc(r.display_name)} · <span dir="ltr">${esc(r.username)}</span></span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:'<div class="small">אין בקשות שמחכות לאישור.</div>'}</div>`}).join('')}
   <p class="small">תלמידים שנרשמו לבד מקלידים את הקוד בהרשמה או בעמוד "הפרופיל שלי", ואתם מאשרים כל אחד.</p><div class="say" id="tjMsg" ${note?'':'hidden'}>${note?esc(note):''}</div>`;
  el.onclick=async e=>{const jc=e.target.closest('[data-jc]'),jok=e.target.closest('[data-jok]'),jno=e.target.closest('[data-jno]'),jall=e.target.closest('[data-jall]');if(!(jc||jok||jno||jall))return;
   try{let t='';
@@ -6424,6 +6430,8 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .tccf{font-size:11.5px;color:#555;line-height:1.35;margin-top:3px}
 @media print{body.cardson>*:not(.cardsov){display:none!important}body.cardson{background:#fff!important}.cardsov{position:static;padding:0}.cardsbar{display:none}.cards{grid-template-columns:repeat(3,1fr)}.tccard{height:58mm;box-sizing:border-box}}
 .jcode select.ci{min-height:34px;padding:2px 10px;width:auto;max-width:220px}
+.fulln{font-size:13px;color:#555;margin-top:2px}.fulln i{color:#999}
+.lnk{background:none;border:0;cursor:pointer;font-size:14px;padding:0 4px;color:#b45309}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
