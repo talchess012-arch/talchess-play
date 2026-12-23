@@ -3721,14 +3721,16 @@ const PLANS=[{id:'m1',name:'חודשי',price:49,per:'לחודש'},{id:'m6',name
 const PAY_CONTACT={text:'לפנייה בוואטסאפ',url:'https://wa.me/972547860079?text='+encodeURIComponent('שלום, אשמח לקבל פרטים על מנוי לטל-שחמט (האקדמיה והתרגילים למתקדמים).')};
 async function gunzipB64(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
  const st=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(st).text())}
-function acadAccess(cid){return PREM.state==='active'&&ACAD.some(c=>c.id===cid)}
+var FREE=new Set();
+function acadAccess(cid){return (PREM.state==='active'||FREE.has(cid))&&ACAD.some(c=>c.id===cid)}
 async function acadLoad(){
  if(PREM.loading)return PREM.loading;
  PREM.loading=(async()=>{
-  if(!sb||!me){PREM.state='none';ACAD=[];XL={};return}
-  try{const {data:s}=await sb.rpc('my_subscription');const row=(s||[])[0];
-   PREM.plan=row?row.plan:null;PREM.exp=row?row.expires_at:null;
-   if(!row||!row.active){PREM.state=row?'expired':'none';ACAD=[];XL={};return}
+  if(!sb){PREM.state='none';ACAD=[];XL={};FREE=new Set();return}
+  // without an active subscription the server still returns what is open to everyone (the latest Titled Tuesday)
+  try{let active=false;PREM.plan=null;PREM.exp=null;PREM.state='none';
+   if(me){const {data:s}=await sb.rpc('my_subscription');const row=(s||[])[0];
+    PREM.plan=row?row.plan:null;PREM.exp=row?row.expires_at:null;active=!!(row&&row.active);PREM.state=active?'active':row?'expired':'none'}
    // only download what changed since the last visit; the rest comes from this device's cache
    const {data:meta,error}=await sb.from('premium_content').select('id,h').order('ord');if(error)throw error;
    let C={};try{C=JSON.parse(localStorage.getItem('tc_prem')||'{}')||{}}catch(e){C={}}
@@ -3736,8 +3738,10 @@ async function acadLoad(){
    if(need.length){const {data:rows,error:e2}=await sb.from('premium_content').select('id,gz,h').in('id',need);if(e2)throw e2;(rows||[]).forEach(r=>C[r.id]={h:r.h,gz:r.gz})}
    const keep={};(meta||[]).forEach(r=>{if(C[r.id])keep[r.id]=C[r.id]});try{localStorage.setItem('tc_prem',JSON.stringify(keep))}catch(e){}
    const objs=await Promise.all((meta||[]).filter(r=>keep[r.id]).map(async r=>[r.id,await gunzipB64(keep[r.id].gz)]));
-   ACAD=objs.filter(([id])=>id!=='xlessons').map(x=>x[1]);XL=(objs.find(([id])=>id==='xlessons')||[0,{}])[1];PREM.state=ACAD.length?'active':'none';
+   ACAD=objs.filter(([id])=>id!=='xlessons').map(x=>x[1]);XL=(objs.find(([id])=>id==='xlessons')||[0,{}])[1];
+   if(active){FREE=new Set();PREM.state=ACAD.length?'active':'none'}else{FREE=new Set(ACAD.map(c=>c.id));XL={}}
   }catch(e){console.warn('academy load',e);PREM.state='error'}
+  if(location.hash==='#academy'&&typeof renderAcademy==='function')try{renderAcademy()}catch(e){}
  })();
  try{await PREM.loading}finally{PREM.loading=null}
  const v=location.hash.slice(1);if(v==='course')renderCourse();else if(v==='academy')renderAcademy();else if(v==='acad')renderAcad();
@@ -3752,7 +3756,7 @@ function acadBuild(ch){
   pos.push({fen:c.fen(),last:m,ply:c.history().length+base,san:m?m.san:null,turn:c.turn(),nf:!!st.fen})}
  return pos}
 async function acadOpen(cid,chIdx=0){
- if(!acadAccess(cid)&&me&&PREM.state!=='active')await acadLoad();
+ if(!acadAccess(cid)&&PREM.state!=='active')await acadLoad();
  const co=ACAD.find(x=>x.id===cid);
  if(!co){AC.course=null;AC.lock=cid;if(location.hash!=='#acad')location.hash='#acad';else renderAcad();return}
  AC.lock=null;AC.course=co;AC.ch=chIdx;AC.i=0;AC.tr=null;
@@ -4461,8 +4465,8 @@ function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);L
  $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
 $('#lsAgain').onclick=()=>{const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
-function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,open=PREM.state==='active';
- return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':co.kind==='positions'?'עמדות':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
+function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,free=PREM.state!=='active'&&FREE.has(co.id),open=PREM.state==='active'||free;
+ return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${free?'<span class="lk free">🎁 פתוח לכולם</span>':open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':co.kind==='positions'?'עמדות':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
 function renderAcademy(){
  const box=$('#academyBox'),open=PREM.state==='active';
  const G=[['game','ניתוחי משחקים','משחקים גדולים של אלופי העולם — קספרוב, קרלסן, פישר ועוד — עם הסברים, שאלות "מה המהלך?" ותרגול'],
@@ -4472,7 +4476,7 @@ function renderAcademy(){
   ['positions','פתרון עמדות','עמדות ממשחקי אמנים: עוצרים בכל רגע חשוב, מוצאים את המהלך ומקבלים הסבר מפורט'],
   ['puzzles','חידות למתקדמים','חידות ממשחקים אמיתיים, ברמה 1800 ומעלה']];
  const status=open?`<div class="acstat on">✓ המנוי שלך פעיל${PREM.exp?' עד '+fmtDate(PREM.exp):''}. כל התוכן פתוח.</div>`
-  :`<div class="acstat"><div><b>האקדמיה פתוחה למנויים</b><span>${acadSummary()} — ועוד תרגילים למתקדמים בכל שיעורי הקורס ותחרות שבועית.</span></div><button class="btn go" id="acJoin">איך מצטרפים?</button></div>`;
+  :`<div class="acstat"><div><b>האקדמיה פתוחה למנויים</b><span>${acadSummary()} — ועוד תרגילים למתקדמים בכל שיעורי הקורס ותחרות שבועית.${FREE.size?' <b>הסיכום האחרון של Titled Tuesday פתוח לכולם!</b>':''}</span></div><button class="btn go" id="acJoin">איך מצטרפים?</button></div>`;
  box.innerHTML=`<h1>האקדמיה של טל-שחמט</h1><p class="small">לשחקנים מדורגים (בערך 1200–2000): לומדים מהאלופים, מבינים סיומים, ומכירים את הפתיחות לעומק.</p>${status}
  ${G.map(([k,h,sub])=>{const ORD=['kasp99','carl16','kasp85','carl04','wc14','wc11','century'];const L=ACAT.filter(c=>c.kind===k).sort((a,b)=>{const x=ORD.indexOf(a.id),y=ORD.indexOf(b.id);return (x<0?99:x)-(y<0?99:y)});if(!L.length)return '';return `<h2 class="trackh">${h} <small class="small">· ${sub}</small></h2><div class="acards">${L.map(acardHtml).join('')}</div>`}).join('')}
  <h2 class="trackh">עוד למנויים</h2>
@@ -6447,6 +6451,7 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .jcode select.ci{min-height:34px;padding:2px 10px;width:auto;max-width:220px}
 .fulln{font-size:13px;color:#555;margin-top:2px}.fulln i{color:#999}
 .lnk{background:none;border:0;cursor:pointer;font-size:14px;padding:0 4px;color:#b45309}
+.acard .lk.free{background:#16a34a;color:#fff}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
