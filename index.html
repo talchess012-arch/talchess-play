@@ -4353,13 +4353,14 @@ function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);L
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
 $('#lsAgain').onclick=()=>{const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
 function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,open=PREM.state==='active';
- return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
+ return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':co.kind==='positions'?'עמדות':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
 function renderAcademy(){
  const box=$('#academyBox'),open=PREM.state==='active';
  const G=[['game','ניתוחי משחקים','משחקים גדולים של אלופי העולם — קספרוב, קרלסן, פישר ועוד — עם הסברים, שאלות "מה המהלך?" ותרגול'],
   ['endgame','סיומים','העמדות שכל שחקן חייב להכיר: מטים בסיסיים, אופוזיציה, לוסנה ופילידור — כולל משחק נגד המחשב'],
   ['opening','קורסי פתיחה','הרעיונות, התוכניות והמלכודות — משני צדי הלוח'],
-  ['puzzles','חידות למתקדמים','קומבינציות של כמה מהלכים, שנבדקו במנוע']];
+  ['positions','פתרון עמדות','עמדות ממשחקי אמנים: עוצרים בכל רגע חשוב, מוצאים את המהלך ומקבלים הסבר מפורט'],
+  ['puzzles','חידות למתקדמים','חידות ממשחקים אמיתיים, ברמה 1800 ומעלה']];
  const status=open?`<div class="acstat on">✓ המנוי שלך פעיל${PREM.exp?' עד '+fmtDate(PREM.exp):''}. כל התוכן פתוח.</div>`
   :`<div class="acstat"><div><b>האקדמיה פתוחה למנויים</b><span>${acadSummary()} — ועוד תרגילים למתקדמים בכל שיעורי הקורס ותחרות שבועית.</span></div><button class="btn go" id="acJoin">איך מצטרפים?</button></div>`;
  box.innerHTML=`<h1>האקדמיה של טל-שחמט</h1><p class="small">לשחקנים מדורגים (בערך 1200–2000): לומדים מהאלופים, מבינים סיומים, ומכירים את הפתיחות לעומק.</p>${status}
