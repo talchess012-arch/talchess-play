@@ -3359,7 +3359,8 @@ function printCards(list,clubs){if(!list.length)return;const site=location.host|
 async function renderCoach(){
  const box=$('#coachBox');if(!me||me.role!=='coach'){box.innerHTML='<h1>אזור המאמן</h1><p>האזור הזה פתוח רק למאמנים מחוברים.</p><a class="btn go" href="#login">כניסה</a>';return}
  box.innerHTML='<h1>אזור המאמן</h1><p class="small">טוען…</p>';
- const {data:clubs}=await sb.from('clubs').select('id,name,join_code,join_open').eq('coach_id',me.id).order('created_at');
+ const {data:clubs}=await sb.from('clubs').select('id,name,join_code,join_open,instructor_id').eq('coach_id',me.id).order('created_at');
+ let INS=[];try{const {data:ins}=await sb.from('profiles').select('id,display_name').eq('role','instructor').eq('coach_ref',me.id).order('display_name');INS=ins||[]}catch(e){}
  let JR=[];try{const {data:jr}=await sb.rpc('coach_join_requests');JR=jr||[]}catch(e){}
  const ids=(clubs||[]).map(c=>c.id);
  const {data:kids}=ids.length?await sb.from('profiles').select('id,username,display_name,avatar,club_id,self_signup').in('club_id',ids).eq('role','kid').order('display_name'):{data:[]};
@@ -3376,6 +3377,7 @@ async function renderCoach(){
   ${(clubs||[]).map(c=>{const ks=(kids||[]).filter(k=>k.club_id===c.id).sort((a,b)=>((P[b.id]||{}).game_rating||0)-((P[a.id]||{}).game_rating||0));return `<h2 style="font-size:22px;color:var(--ink);margin-top:28px">${esc(c.name)} · ${ks.length} ילדים</h2>
    <div class="row addkids"><textarea class="inp" data-kn="${c.id}" rows="2" placeholder="שמות התלמידים: שם אחד בכל שורה, או מופרדים בפסיק. אפשר להדביק עמודה (או שתי עמודות: שם פרטי ושם משפחה) מאקסל. עד 100 בכל פעם." maxlength="4000"></textarea><select class="inp kr" data-kr="${c.id}" aria-label="סוג המשתמש"><option value="kid">תלמידים</option><option value="instructor">מדריך</option></select><button class="btn go" data-add="${c.id}">הוספה</button></div>
    <div class="clubtools">
+    <div class="jcode"><span>מדריך החוג:</span><select class="inp ci" data-ci="${c.id}" aria-label="מדריך החוג"><option value="">— בלי מדריך —</option>${INS.map(i=>`<option value="${i.id}" ${c.instructor_id===i.id?'selected':''}>${esc(i.display_name)}</option>`).join('')}</select><small>${INS.length?'המדריך יוכל לאשר בקשות הצטרפות לחוג ולנהל את קוד ההצטרפות':'עוד אין מדריכים — מוסיפים בשורת ההוספה, עם "מדריך"'}</small></div>
     <div class="jcode">${c.join_open&&c.join_code?`<span>הרשמה עצמית: <b>פתוחה</b> · קוד הצטרפות <b class="code" dir="ltr">${esc(c.join_code)}</b></span><button class="btn" data-jc="${c.id}" data-jo="1" data-jn="1">קוד חדש</button><button class="btn" data-jc="${c.id}" data-jo="0">סגירה</button>`:`<span>הרשמה עצמית: <b>סגורה</b> · ילדים שנרשמו לבד לא יכולים לבקש להצטרף</span><button class="btn" data-jc="${c.id}" data-jo="1">פתיחה עם קוד הצטרפות</button>`}</div>
     <div class="clubsub"><span>מנוי לכל החוג${ks.length?'':' (אין עדיין ילדים)'}:</span>${PLANS.map(p=>`<button class="btn" data-csub="${c.id}" data-plan="${p.id}" ${ks.length?'':'disabled'}>${delSure==='cs'+c.id+p.id?'בטוח? לחצו שוב':p.name}</button>`).join('')}<small>רק לילדים שאין להם מנוי פעיל</small></div>
     ${(()=>{const rq=JR.filter(r=>r.club_id===c.id);return rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}${esc(r.display_name)}</span> <span class="n" dir="ltr">${esc(r.username)}</span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:''})()}
@@ -3393,6 +3395,7 @@ async function renderCoach(){
  $('#schemaDl').onclick=async()=>{try{const {data,error}=await sb.rpc('schema_export');if(error)throw error;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='schema.sql';document.body.appendChild(a);a.click();a.remove();toast('הקובץ schema.sql ירד')}catch(e){msg('ההורדה נכשלה: '+(e.message||e),'bad')}};
  if($('#clC'))$('#clC').onclick=()=>{newCreds=[];renderCoach()};
  if($('#prC'))$('#prC').onclick=()=>printCards(newCreds,(clubs||[]));
+ box.onchange=async e=>{const ci=e.target.closest('[data-ci]');if(!ci)return;const {error}=await sb.rpc('set_club_instructor',{p_club:ci.dataset.ci,p_inst:ci.value||null});if(error)return msg('לא הצלחנו לשמור: '+error.message,'bad');msg(ci.value?'המדריך שויך לחוג. מעכשיו הוא רואה את בקשות ההצטרפות לחוג באזור המדריך.':'המדריך הוסר מהחוג.','ok')};
  if($('#cpC'))$('#cpC').onclick=async()=>{try{await navigator.clipboard.writeText(newCreds.map(c=>`${c.display_name}\tשם משתמש: ${c.username}\tקוד: ${c.code}`).join('\n'));toast('הועתק')}catch(e){toast('לא הצלחנו להעתיק — סמנו את הטבלה והעתיקו ידנית')}};
  $('#addClub').onclick=async()=>{const n=$('#clubName').value.trim();if(n.length<2)return msg('צריך שם לחוג.','bad');const {error}=await sb.from('clubs').insert({name:n,coach_id:me.id});if(error)return msg('לא הצלחנו ליצור חוג: '+error.message,'bad');renderCoach()};
  box.onclick=async e=>{
@@ -5459,11 +5462,27 @@ async function renderTeach(){const box=$('#teachBox');if(!box)return;
  if(!P){box.innerHTML='<h1>אזור המדריך</h1><p>מערכי הלימוד לא נטענו. בדקו את החיבור לאינטרנט ונסו שוב.</p>';return}
  const card=p=>`<a class="tpcard" href="#plan=${p.id}">${tpFig(p.k)}<span><b>${esc(p.t)}</b><small>${esc(p.goal)}</small></span></a>`;
  box.innerHTML=`<div class="tphead"><div><h1>שלום ${esc(me.display_name||'')}!</h1><p class="small">כאן כל מה שצריך לשיעור: מערך לימוד להקרנה, תרגול באתר וחידון כיתה בסוף.</p></div><div class="row" style="margin:0"><a class="btn big" href="#hwadm">משימות ודוחות</a><a class="btn go big" href="#quizhost">פתיחת חידון כיתה</a></div></div>
+  <div id="tjBox"></div>
   <h2 class="cbh">מסלול ראשון: מכירים את הכלים · ${P.filter(p=>!p.extra&&!p.track).length} מערכים</h2><div class="tpgrid">${P.filter(p=>!p.extra&&!p.track).map(card).join('')}</div>
   <h2 class="cbh">מסלול שני: מנצחים משחקים · ${P.filter(p=>p.track==='mid').length} מערכים</h2><div class="tpgrid">${P.filter(p=>p.track==='mid').map(card).join('')}</div>
   <h2 class="cbh">מסלול שלישי: למתקדמים · ${P.filter(p=>p.extra).length} מערכים</h2><div class="tpgrid">${P.filter(p=>p.extra).map(card).join('')}</div>
   <p class="small" style="margin-top:18px">כל מערך מתוכנן ל-45 דקות: פתיחה (5׳) · הסבר על הלוח (10׳) · שאלות לכיתה (10׳) · משחק בזוגות (10׳) · חידון כיתה (10׳).</p><div id="tpHist"></div>`;
- qhHistory($('#tpHist'))}
+ qhHistory($('#tpHist'));if(me&&me.role==='instructor')staffJoins($('#tjBox'))}
+/* instructor: join requests and join code for the groups the coach assigned to them */
+async function staffJoins(el,note){if(!el||!sb||!me)return;
+ const {data:cl}=await sb.from('clubs').select('id,name,join_code,join_open').eq('instructor_id',me.id).order('created_at');
+ if(!el.isConnected)return;if(!cl||!cl.length){el.innerHTML='';return}
+ let JR=[];try{const {data}=await sb.rpc('coach_join_requests');JR=data||[]}catch(e){}
+ el.innerHTML=`<h2 class="cbh">הקבוצות שלי · הצטרפות תלמידים</h2>${cl.map(c=>{const rq=JR.filter(r=>r.club_id===c.id);return `<div class="clubtools"><b>${esc(c.name)}</b>
+  <div class="jcode">${c.join_open&&c.join_code?`<span>הרשמה עצמית: <b>פתוחה</b> · קוד הצטרפות <b class="code" dir="ltr">${esc(c.join_code)}</b></span><button class="btn" data-jc="${c.id}" data-jo="1" data-jn="1">קוד חדש</button><button class="btn" data-jc="${c.id}" data-jo="0">סגירה</button>`:`<span>הרשמה עצמית: <b>סגורה</b></span><button class="btn" data-jc="${c.id}" data-jo="1">פתיחה עם קוד הצטרפות</button>`}</div>
+  ${rq.length?`<div class="jreq"><b>ממתינים לאישור (${rq.length}):</b>${rq.map(r=>`<span class="jr"><span class="who2">${avHtml(r.avatar)}${esc(r.display_name)}</span> <span class="n" dir="ltr">${esc(r.username)}</span><button class="btn go" data-jok="${r.user_id}">אישור</button><button class="btn" data-jno="${r.user_id}">דחייה</button></span>`).join('')}${rq.length>1?`<button class="btn go" data-jall="${c.id}">אישור לכולם</button>`:''}</div>`:'<div class="small">אין בקשות שמחכות לאישור.</div>'}</div>`}).join('')}
+  <p class="small">תלמידים שנרשמו לבד מקלידים את הקוד בהרשמה או בעמוד "הפרופיל שלי", ואתם מאשרים כל אחד.</p><div class="say" id="tjMsg" ${note?'':'hidden'}>${note?esc(note):''}</div>`;
+ el.onclick=async e=>{const jc=e.target.closest('[data-jc]'),jok=e.target.closest('[data-jok]'),jno=e.target.closest('[data-jno]'),jall=e.target.closest('[data-jall]');if(!(jc||jok||jno||jall))return;
+  try{let t='';
+   if(jc){const {data:code,error}=await sb.rpc('set_join_code',{p_club:jc.dataset.jc,p_open:jc.dataset.jo==='1',p_new:jc.dataset.jn==='1'});if(error)throw error;t=jc.dataset.jo==='1'?`קוד ההצטרפות: ${code}`:'ההרשמה העצמית נסגרה.'}
+   if(jok||jno){const {error}=await sb.rpc('decide_join',{p_user:(jok||jno).dataset[jok?'jok':'jno'],p_ok:!!jok});if(error)throw error;t=jok?'התלמיד צורף לקבוצה.':'הבקשה נדחתה.'}
+   if(jall){jall.disabled=true;const rq=JR.filter(r=>r.club_id===jall.dataset.jall);for(const r of rq){const {error}=await sb.rpc('decide_join',{p_user:r.user_id,p_ok:true});if(error)throw error}t=`${rq.length} תלמידים צורפו לקבוצה.`}
+   staffJoins(el,t)}catch(err){staffJoins(el,'הפעולה נכשלה: '+(err.message||err))}}}
 function tpSlides(p){const s=[{t:'title'},...p.slides,{t:'practice'},{t:'quiz'}];return s}
 async function renderPlan(){const box=$('#planBox');if(!box)return;const m=location.hash.match(/^#plan=([a-z]+)/);
  if(!qzStaff()){box.innerHTML='<h1>מערך לימוד</h1><p>המערכים פתוחים למדריכים ולמאמנים מחוברים.</p><a class="btn go" href="#login">כניסה</a>';return}
@@ -6404,6 +6423,7 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .tccr{display:flex;gap:12px;justify-content:space-between;align-items:baseline;border-bottom:1px solid #eee}.tccr b{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:.06em}
 .tccf{font-size:11.5px;color:#555;line-height:1.35;margin-top:3px}
 @media print{body.cardson>*:not(.cardsov){display:none!important}body.cardson{background:#fff!important}.cardsov{position:static;padding:0}.cardsbar{display:none}.cards{grid-template-columns:repeat(3,1fr)}.tccard{height:58mm;box-sizing:border-box}}
+.jcode select.ci{min-height:34px;padding:2px 10px;width:auto;max-width:220px}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
