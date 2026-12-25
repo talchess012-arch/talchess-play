@@ -1,5 +1,5 @@
 // טל-שחמט — offline support. Bump VERSION when publishing a new index.html.
-const VERSION = 'talchess-v3';
+const VERSION = 'talchess-v4';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

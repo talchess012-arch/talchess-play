@@ -700,7 +700,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
   <div class="acb"><div class="board" id="bAcad"></div></div>
   <div class="panel acpanel">
    <div class="acbar"><a class="btn" href="#academy">→ לאקדמיה</a><button class="btn go" id="acLiveBtn" hidden>▶ צפו בשיעור</button><span class="aclvl">אקדמיה</span></div>
-   <div id="acHost" class="achost" hidden><div class="hhead"><span class="hlive"><i></i>LIVE</span><b>המלך · שיעור בשידור</b></div><div class="hcam"><video class="hv" data-s="idle" muted playsinline preload="none" poster="king-idle.jpg" loop></video><video class="hv" data-s="talk" muted playsinline preload="none" poster="king-talk.jpg" loop></video><video class="hv" data-s="think" muted playsinline preload="none" poster="king-think.jpg" loop></video><video class="hv" data-s="wow" muted playsinline preload="none" poster="king-wow.jpg"></video><video class="hv" data-s="point" muted playsinline preload="none" poster="king-point.jpg"></video><span class="hvig"></span></div><div class="hsub"><div class="hbub" id="acHostBub" aria-live="polite"></div><div class="hctl"><button class="btn" id="hcPrev" title="הקודם">⏮</button><button class="btn go" id="hcPlay" title="עצירה">⏸</button><button class="btn" id="hcNext" title="הבא">⏭</button><button class="btn" id="hcMute" title="קול">🔊</button><button class="btn" id="hcStop">✕ סיום</button></div><p class="small" id="hcNote"></p></div></div>
+   <div id="acHost" class="achost" hidden><div class="hhead"><span class="hlive"><i></i>LIVE</span><b>המלך · שיעור בשידור</b></div><div class="hcam"><video class="hv" data-s="idle" muted playsinline preload="none" poster="king-idle.jpg" loop></video><video class="hv" data-s="talk" muted playsinline preload="none" poster="king-talk.jpg" loop></video><video class="hv" data-s="think" muted playsinline preload="none" poster="king-think.jpg" loop></video><video class="hv" data-s="wow" muted playsinline preload="none" poster="king-wow.jpg"></video><video class="hv" data-s="point" muted playsinline preload="none" poster="king-point.jpg"></video><span class="hvig"></span></div><div class="hsub"><div class="hbub" id="acHostBub" aria-live="polite"></div><div class="hctl"><button class="btn" id="hcPrev" title="הקודם">⏮</button><button class="btn go" id="hcPlay" title="עצירה">⏸</button><button class="btn" id="hcNext" title="הבא">⏭</button><button class="btn" id="hcMute" type="button">🗣️</button><button class="btn" id="hcStop">✕ סיום</button></div><p class="small" id="hcNote"></p></div></div>
    <h1 id="acTitle"></h1><p class="small" id="acSub"></p>
    <div id="acChapters"></div>
    <div id="acText" class="actext" aria-live="polite"></div>
@@ -729,7 +729,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
  <section class="view lessonv" id="v-lesson" aria-label="שיעור">
   <div class="wrap"><div class="bar"><span class="who" id="lsTitle"></span><span class="lvl" id="lsStep"></span></div><div class="board lesson-board" id="bLesson"></div><div class="steps" id="lsDots"></div></div>
   <div class="panel lsp">
-   <div class="stage"><span class="ch big bounce" id="lsChar" data-mood="happy"></span><div class="bubble" id="lsBubble" aria-live="polite"></div></div>
+   <div class="stage"><span class="ch big bounce" id="lsChar" data-mood="happy"></span><div class="bubble" id="lsBubble" aria-live="polite"></div><button class="vtog" data-vtog type="button">🗣️</button></div>
    <div class="row lsbtns"><button class="btn" id="lsAgain">שמע שוב</button><button class="btn go" id="lsNext">המשך</button></div>
    <p class="small" id="lsVoice"></p><div class="voicepick small"></div>
    <div class="confetti" id="confetti" aria-hidden="true"></div>
@@ -794,7 +794,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
   <div class="agame" id="advGame">
   <div class="alvlbg" id="advLvlBg" aria-hidden="true"></div>
   <div class="ahead"><a href="#adv" class="aback" aria-label="חזרה למפה"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L17 12 L9 20" fill="none" stroke="#1e3a8a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="atitlebox"><small id="advSub"></small><h1 id="advTitle"></h1></div>
-   <button class="aback afull" id="advFull" type="button" aria-label="מסך מלא"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+   <button class="aback avoice" data-vtog type="button">🗣️</button><button class="aback afull" id="advFull" type="button" aria-label="מסך מלא"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="alevel">
    <div class="aside1"><div class="abubble" id="advBubble" aria-live="polite"></div><div class="achar bob" id="advChar"></div><div class="aname" id="advName"></div></div>
    <div class="aboardwrap" id="advBoardWrap"><div class="aboard" id="advBoard"></div><div class="afx" id="advFx" aria-hidden="true"></div></div>
@@ -2652,7 +2652,13 @@ stars();
 let ac=null;
 function snd(cap){if(!saved.sound)return;try{ac=ac||new AudioContext();const t=ac.currentTime,len=cap?.09:.06,b=ac.createBuffer(1,Math.floor(ac.sampleRate*len),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,cap?3:5);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=cap?950:1700;f.Q.value=cap?2.5:4;const g=ac.createGain();g.gain.value=cap?1:.8;s.connect(f).connect(g).connect(ac.destination);s.start(t);const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.setValueAtTime(cap?230:360,t);o.frequency.exponentialRampToValueAtTime(cap?110:210,t+.05);og.gain.setValueAtTime(cap?.28:.16,t);og.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+.09)}catch(e){}}
 function sndLabel(){$('#snd').textContent='צליל: '+(saved.sound?'פועל':'כבוי');$('#snd').setAttribute('aria-pressed',saved.sound)}
-$('#snd').onclick=()=>{saved.sound=!saved.sound;save();sndLabel();snd(false)};sndLabel();
+$('#snd').onclick=()=>{saved.sound=!saved.sound;save();sndLabel();if(!saved.sound)hushNow();vtogSync();snd(false)};sndLabel();
+/* narration (the characters' voices) can be turned off on its own; the header speaker still silences everything */
+function narrOn(){return !!saved.sound&&!saved.voiceOff}
+function hushNow(){try{speechSynthesis.cancel()}catch(e){}try{voiceStop()}catch(e){}try{if(typeof AC!=='undefined'&&AC.live&&AC.live.audio)AC.live.audio.pause()}catch(e){}}
+function vtogSync(){const on=narrOn();document.querySelectorAll('[data-vtog],#hcMute').forEach(b=>{b.textContent=on?'🗣️':'🔇';b.title=on?'קריינות: פועלת (לחצו להשתקה)':'קריינות: כבויה (לחצו להפעלה)';b.setAttribute('aria-label',on?'השתקת הקריינות':'הפעלת הקריינות');b.setAttribute('aria-pressed',String(!on));b.classList.toggle('off',!on)})}
+function toggleVoice(){if(narrOn()){saved.voiceOff=true;hushNow()}else{saved.voiceOff=false;if(!saved.sound){saved.sound=true;sndLabel()}}save();vtogSync()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vtog]');if(b){e.preventDefault();toggleVoice()}});
 
 /* ---------- board themes ---------- */
 const THEMES=[['עץ','#f0d9b5','#b0784a'],['ירוק','#eeeed2','#769656'],['כחול','#dee3e6','#8ca2ad'],['ורוד','#fbe3e8','#d77f96']];
@@ -4033,9 +4039,9 @@ function lsnSpeak(text,done){const L=AC.live;if(!L)return;const my=++L.tok;$('#a
  const fin=()=>{if(!AC.live||AC.live.tok!==my)return;if(text.mood==='think')hostMood('think');else{HV.base='idle';if(HV.cur==='talk')hostClip('idle')}L.speaking=false;setTimeout(()=>{if(AC.live&&AC.live.tok===my)done&&done()},650)};
  L.speaking=true;const v=lsnVoice(),say=speakable(text.html);
  const rec=text.key&&L.vo&&L.vo[text.key];
- if(rec&&!LV.muted){try{if(L.audio)L.audio.pause();const a=new Audio();a.crossOrigin='anonymous';a.src=rec;L.audio=a;a.onended=fin;voiceGate(a,my,text.mood);a.onerror=()=>{L.t=setTimeout(fin,1800+say.length*62)};a.play().catch(()=>{L.t=setTimeout(fin,1800+say.length*62)})}catch(e){L.t=setTimeout(fin,1800)}return}
+ if(rec&&!LV.muted&&narrOn()){try{if(L.audio)L.audio.pause();const a=new Audio();a.crossOrigin='anonymous';a.src=rec;L.audio=a;a.onended=fin;voiceGate(a,my,text.mood);a.onerror=()=>{L.t=setTimeout(fin,1800+say.length*62)};a.play().catch(()=>{L.t=setTimeout(fin,1800+say.length*62)})}catch(e){L.t=setTimeout(fin,1800)}return}
  if(text.silent){L.t=setTimeout(fin,1100);return}
- if(LV.muted||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
+ if(LV.muted||!narrOn()||!v||!window.speechSynthesis){L.t=setTimeout(fin,Math.min(14000,1800+say.length*62));return}
  try{speechSynthesis.cancel()}catch(e){}
  const parts=say.match(/[^.!?:]+[.!?:]*/g)||[say];let k=0;
  const next=()=>{if(!AC.live||AC.live.tok!==my)return;if(k>=parts.length)return fin();const u=new SpeechSynthesisUtterance(parts[k++].trim());u.voice=v;u.lang=v.lang;u.rate=.98;u.onend=next;u.onerror=next;speechSynthesis.speak(u)};
@@ -4050,7 +4056,7 @@ async function lsnStart(){const ch=acadChapter();if(ch.type)return;lsnVoice();co
  $('#hcPlay').onclick=()=>{const L=AC.live;if(!L)return;L.paused=!L.paused;$('#hcPlay').textContent=L.paused?'▶':'⏸';if(L.paused){L.tok++;clearTimeout(L.t);if(L.audio)L.audio.pause();try{speechSynthesis.cancel()}catch(e){}hostMood(null)}else lsnSay()};
  $('#hcNext').onclick=()=>{const L=AC.live;if(!L)return;if(AC.wait){acadSolve(true);return}acadGo(1);lsnSay()};
  $('#hcPrev').onclick=()=>{acadGo(-1);lsnSay()};
- $('#hcMute').onclick=()=>{LV.muted=!LV.muted;$('#hcMute').textContent=LV.muted?'🔇':'🔊';if(LV.muted)try{speechSynthesis.cancel()}catch(e){}lsnSay()};
+ LV.muted=false;vtogSync();$('#hcMute').onclick=()=>{toggleVoice();lsnSay()};
  $('#hcStop').onclick=lsnStop;
  if(AC.i>=ch.steps.length){AC.i=0;acadShow()}
  scrollTo({top:0,behavior:'smooth'});lsnSay()}
@@ -4364,7 +4370,7 @@ function speak(text,mood,voiceText){
  const tts=()=>{if(!heVoice||!window.SpeechSynthesisUtterance){mouth();return}
  try{const u=new SpeechSynthesisUtterance(sayFix(voiceText||text));u.voice=heVoice;u.lang=heVoice.lang;u.rate=voiceRate();u.pitch=softPitch(CAST[LS.k].pitch);
   u.onstart=()=>ch.classList.add('talking');u.onend=u.onerror=()=>ch.classList.remove('talking');speechSynthesis.speak(u)}catch(e){}};
- if(!saved.sound){mouth();return}
+ if(!narrOn()){mouth();return}
  if(playRec(voiceText||text,{onStart:()=>ch.classList.add('talking'),onEnd:()=>ch.classList.remove('talking'),fallback:tts}))return;
  tts()
 }
@@ -4466,7 +4472,7 @@ async function startExtra(id){const L=LESSONS.find(l=>l.id===id);if(!L)return;
 function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);LS.id=id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
  $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
-$('#lsAgain').onclick=()=>{const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
+$('#lsAgain').onclick=()=>{if(!narrOn())toggleVoice();const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
 function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,free=PREM.state!=='active'&&FREE.has(co.id),open=PREM.state==='active'||free;
  return `<button class="acard ${open?'':'locked'}" data-ac="${co.id}" style="--c1:${co.c1};--c2:${co.c2}">${free?'<span class="lk free">🎁 פתוח לכולם</span>':open?'':'<span class="lk">🔒 למנויים</span>'}<span class="tagn">${kindName(co)} · ${n} ${co.kind==='puzzles'?'סטים':co.kind==='positions'?'עמדות':'פרקים'}</span><b>${co.title}</b><span dir="ltr" style="text-align:right">${co.sub}</span><span class="acprog">${!open?'לפרטים ←':d?`הושלמו ${Math.min(d,n)} מתוך ${n} פרקים`:'להתחיל ←'}</span></button>`}
 function renderAcademy(){
@@ -4762,7 +4768,7 @@ function advSay(text,mood){const L=AD.L;if(!L)return;const who=whoOf(L);
  $('#advBubble').textContent=text;$('#advName').textContent=CHARS[who].name;
  try{speechSynthesis.cancel()}catch(e){}voiceStop();
  const tts=()=>{if(heVoice&&window.SpeechSynthesisUtterance){try{const u=new SpeechSynthesisUtterance(sayFix(text));u.voice=heVoice;u.lang=heVoice.lang;u.rate=voiceRate();u.pitch=softPitch(CHARS[who].pitch);speechSynthesis.speak(u)}catch(e){}}};
- if(!saved.sound)return;
+ if(!narrOn())return;
  if(playRec(text,{fallback:tts}))return;
  tts()}
 function goalHtml(){const L=AD.L,p=AD.par;
@@ -5934,7 +5940,7 @@ function route(){
  $$('nav a').forEach(a=>{if(a.dataset.v===(v==='acad'?'academy':v==='lesson'?'course':v==='plan'||v==='hwadm'?'teach':v))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$$('.ngrp').forEach(g=>{g.classList.toggle('cur',!!g.querySelector('[aria-current]'));g.classList.remove('open');g.querySelector('.ngb').setAttribute('aria-expanded','false')});
 }
 addEventListener('hashchange',route);
-BOOTED=true;renderPlay();loadPuz(0);renderLearn();route();stars();sbLoad();
+BOOTED=true;vtogSync();renderPlay();loadPuz(0);renderLearn();route();stars();sbLoad();
 }
 </script>
 <style>/* ===== Upgrade layer: brand header, big boards, richer cards and effects ===== */
@@ -6454,6 +6460,13 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .fulln{font-size:13px;color:#555;margin-top:2px}.fulln i{color:#999}
 .lnk{background:none;border:0;cursor:pointer;font-size:14px;padding:0 4px;color:#b45309}
 .acard .lk.free{background:#16a34a;color:#fff}
+/* narration on/off next to the talking character */
+.stage{position:relative}
+.vtog{position:absolute;top:-22px;left:-8px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 3px var(--ink,#1f2937),0 3px 0 3px var(--ink,#1f2937);font-size:19px;line-height:1;cursor:pointer;z-index:3;display:grid;place-items:center;padding:0}
+.vtog.off{background:#fee2e2}
+.vtog:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.aback.avoice{font-size:20px;line-height:1}
+.aback.avoice.off{background:#fee2e2}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
