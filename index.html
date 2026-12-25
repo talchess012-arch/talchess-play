@@ -2669,14 +2669,31 @@ applyTheme();
 
 /* ---------- board component ---------- */
 // o: {get(sq), flip, sel, targets, last, check, hint, canDrag(sq), click(sq), drop(from,to), anim:{from,to}}
+const PHE={p:'חייל',n:'פרש',b:'רץ',r:'צריח',q:'מלכה',k:'מלך'};
+function pcName(p){return PHE[p.type]+' '+(p.type==='q'?(p.color==='w'?'לבנה':'שחורה'):(p.color==='w'?'לבן':'שחור'))}
+var SRQ=[],SRT=0;
+function srSay(t){let r=document.getElementById('srLive');if(!r){r=document.createElement('div');r.id='srLive';r.className='srlive';r.setAttribute('role','status');r.setAttribute('aria-live','polite');document.body.appendChild(r)}if(!SRQ.length)r.textContent='';SRQ.push(t);clearTimeout(SRT);SRT=setTimeout(()=>{r.textContent=SRQ.map(t=>/[.!?]$/.test(t)?t:t+'.').join(' ');SRQ=[]},80)}
+function mvSay(el,o,prev){const L=o.last;if(!L||!L.from||!L.to)return;const k=L.from+L.to,p=o.get(L.to);
+ if(el._lk===k&&el._lp===(p&&p.color+p.type))return;el._lk=k;el._lp=p&&p.color+p.type;
+ if(!p||el._ua||!el.offsetParent)return;
+ const pt=prev&&prev[L.to];if(pt&&pt.color===p.color&&pt.type===p.type)return;
+ const was=prev&&prev[L.from],cap=prev&&prev[L.to];let t=pcName(was&&was.color===p.color?was:p)+' מ-'+L.from+' ל-'+L.to;
+ if(p.type==='k'&&Math.abs(L.from.charCodeAt(0)-L.to.charCodeAt(0))===2)t='הצרחה: '+t;
+ if(cap&&cap.color!==p.color)t+=', אוכל '+pcName(cap);
+ if(was&&was.type==='p'&&p.type!=='p'&&was.color===p.color)t+=', והופך ל'+PHE[p.type];
+ if(o.check)t+='. שח!';srSay(t)}
 function draw(el,o){
+ const ae=document.activeElement,fsq=ae&&ae!==el&&el.contains(ae)&&ae.dataset?ae.dataset.sq:null,prev={};
+ el.querySelectorAll('.sq[data-sq]').forEach(b=>{const i=b.querySelector('.pc');if(i){const m=i.className.match(/\b([wb])([pnbrqk])\b/);if(m)prev[b.dataset.sq]={color:m[1],type:m[2]}}});
  el._o=o;let h='';
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
   const rank=o.flip?r+1:8-r,file=o.flip?7-f:f,sq=FILES[file]+rank,p=o.get(sq),t=(o.targets||[]).some(m=>m.to===sq);
   const cls=['sq',(file+rank)%2===1?'d':'',o.sel===sq?'sel':'',o.last&&(o.last.from===sq||o.last.to===sq)?'last':'',o.check===sq?'chk':'',o.hint===sq?'hint':'',t?'t':'',t&&p?'cap':'',o.pre&&(o.pre.from===sq||o.pre.to===sq)?'pre':'',o.psel===sq?'psel':'',(o.ptargets||[]).includes(sq)?'pt':''].join(' ');
-  h+=`<button class="${cls}" data-sq="${sq}" aria-label="${p?(p.color==='w'?'לבן ':'שחור ')+p.type+' ':''}${sq}">${o.deco?o.deco(sq):''}${p?`<i class="pc ${p.color}${p.type}"></i>`:''}${r===7?`<span class="co f">${FILES[file]}</span>`:''}${f===0?`<span class="co r">${rank}</span>`:''}</button>`;
+  h+=`<button class="${cls}" data-sq="${sq}" aria-label="${p?pcName(p)+' ':''}${sq}">${o.deco?o.deco(sq):''}${p?`<i class="pc ${p.color}${p.type}"></i>`:''}${r===7?`<span class="co f">${FILES[file]}</span>`:''}${f===0?`<span class="co r">${rank}</span>`:''}</button>`;
  }
  el.innerHTML=h;fxDiff(el,o);if(el._annoPaint)el._annoPaint();
+ if(fsq){const n=el.querySelector(`[data-sq="${fsq}"]`);if(n)try{n.focus({preventScroll:true})}catch(e){}}
+ mvSay(el,o,prev);
  if(o.anim){const a=el.querySelector(`[data-sq="${o.anim.from}"]`),b=el.querySelector(`[data-sq="${o.anim.to}"]`),pc=b&&b.querySelector('.pc');
   if(a&&pc){const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();pc.style.transform=`translate(${ra.left-rb.left}px,${ra.top-rb.top}px)`;pc.style.zIndex=5;pc.getBoundingClientRect();pc.style.transition='transform .2s ease-out';pc.style.transform=''}}
 }
@@ -2685,7 +2702,7 @@ function bind(el){
  el.addEventListener('pointerdown',e=>{
   const s=e.target.closest('.sq');if(!s||e.button>0)return;const o=el._o,sq=s.dataset.sq;
   if(o.canDrag&&o.canDrag(sq)){e.preventDefault();d={from:sq,x:e.clientX,y:e.clientY,g:null,id:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(_){}}
-  else{d=null;o.click(sq)}
+  else{d=null;el._ua=1;try{o.click(sq)}finally{el._ua=0}}
  });
  el.addEventListener('pointermove',e=>{
   if(!d)return;
@@ -2699,13 +2716,15 @@ function bind(el){
  });
  const end=e=>{
   if(!d)return;const dd=d;d=null;
+  el._ua=1;try{
   if(!dd.g){el._o.click(dd.from);return}
   dd.g.remove();const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest&&t.closest('.sq');
   if(s&&el.contains(s)&&s.dataset.sq!==dd.from)el._o.drop(dd.from,s.dataset.sq);else draw(el,Object.assign({},el._o,{anim:null}));
+  }finally{el._ua=0}
  };
  el.addEventListener('pointerup',end);
  el.addEventListener('pointercancel',()=>{if(d&&d.g)d.g.remove();d=null;draw(el,Object.assign({},el._o,{anim:null}))});
- el.addEventListener('click',e=>{if(e.detail!==0)return;const s=e.target.closest('.sq');if(s)el._o.click(s.dataset.sq)});
+ el.addEventListener('click',e=>{if(e.detail!==0)return;const s=e.target.closest('.sq');if(s){el._ua=1;try{el._o.click(s.dataset.sq)}finally{el._ua=0}}});
 }
 ['#bPlay','#bPuz','#bLearn','#bRush','#bLesson'].forEach(s=>bind($(s)));
 $('#bPlay').addEventListener('contextmenu',e=>{if(G.pre||G.psel){e.preventDefault();G.pre=G.psel=null;renderPlay()}});
@@ -2805,19 +2824,19 @@ function finish(score,why){
  stars();
 }
 function overlay(){
- const c=G.c,o=$('#oPlay');
- if(G.promo){o.hidden=false;o.innerHTML=`<div class="card"><h3>החייל הוכתר!</h3><p>לאיזה כלי להפוך אותו?</p><div class="promo">${['q','r','b','n'].map(t=>`<button data-p="${t}" aria-label="${t}"><i class="pc ${G.me}${t}"></i></button>`).join('')}</div></div>`;return}
+ const c=G.c,o=$('#oPlay'),ae=document.activeElement,kb=o.hidden&&ae&&$('#bPlay').contains(ae),kf=()=>{if(kb){const f=o.querySelector('button,a');if(f)try{f.focus()}catch(e){}}};
+ if(G.promo){o.hidden=false;o.innerHTML=`<div class="card"><h3>החייל הוכתר!</h3><p>לאיזה כלי להפוך אותו?</p><div class="promo">${['q','r','b','n'].map(t=>`<button data-p="${t}" aria-label="${PHE[t]}"><i class="pc ${G.me}${t}"></i></button>`).join('')}</div></div>`;kf();if(kb)srSay('החייל הוכתר! לאיזה כלי להפוך אותו?');return}
  if(G.done){
   const r=G.result,t=r===1?'ניצחת!':r===0?(G.why==='resign'?'נכנעת':'הפסדת הפעם'):'תיקו',p=r===1?'מט מושלם — קיבלת 3 כוכבים.':r===0?'כל אלוף הפסיד הרבה לפני שניצח.':'אף צד לא יכול לנצח בעמדה הזאת.';
   const ar=G.mode==='arena';
-  o.hidden=false;o.innerHTML=`<div class="card"><h3>${t}</h3><p>${p}</p><p>דירוג: <b>${rTxt(saved.gr)}</b> ${dTxt(G.delta)}</p>${ar?'<a class="btn go" href="#arena">חזרה לטורניר</a>':'<button class="btn go" data-new="1">משחק חדש</button>'}<button class="btn" data-an="1">ניתוח המשחק עם המנוע</button></div>`;return}
+  o.hidden=false;o.innerHTML=`<div class="card"><h3>${t}</h3><p>${p}</p><p>דירוג: <b>${rTxt(saved.gr)}</b> ${dTxt(G.delta)}</p>${ar?'<a class="btn go" href="#arena">חזרה לטורניר</a>':'<button class="btn go" data-new="1">משחק חדש</button>'}<button class="btn" data-an="1">ניתוח המשחק עם המנוע</button></div>`;kf();if(kb)srSay(t+'. '+p);return}
  o.hidden=true;o.innerHTML='';
 }
-$('#oPlay').onclick=e=>{const p=e.target.closest('[data-p]');if(p&&G.promo){const m=G.promo;G.promo=null;doMove(m.from,m.to,p.dataset.p,true);return}if(e.target.closest('[data-new]'))newGame();if(e.target.closest('[data-an]'))anFromGame(G.c,G.me==='b')};
+$('#oPlay').onclick=e=>{const p=e.target.closest('[data-p]');if(p&&G.promo){const m=G.promo;G.promo=null;doMove(m.from,m.to,p.dataset.p,true);if(e.detail===0&&$('#oPlay').hidden){const n=$(`#bPlay [data-sq="${m.to}"]`);if(n)n.focus()}return}if(e.target.closest('[data-new]')){newGame();if(e.detail===0){const n=$('#bPlay .sq');if(n)n.focus()}}if(e.target.closest('[data-an]'))anFromGame(G.c,G.me==='b')};
 function playState(){
  const c=G.c,s=$('#sPlay');s.className='say';
  if(c.game_over()&&!G.done)finish(c.in_checkmate()?(c.turn()!==G.me?1:0):.5,'board');
- if(G.done){const r=G.result;s.textContent=r===1?'מט! ניצחת — כל הכבוד!':r===0?(G.why==='resign'?'נכנעת. בפעם הבאה!':`מט. ${G.bot.name} ניצח הפעם.`):'תיקו! אף אחד לא ניצח.';s.classList.add(r===1?'ok':r===0?'bad':'')}
+ if(G.done){const r=G.result;s.textContent=r===1?'מט! ניצחת — כל הכבוד!':r===0?(G.why==='resign'?'נכנעת. בפעם הבאה!':`מט. ${G.bot.name} ניצח הפעם.`):'תיקו! אף אחד לא ניצח.';if(r!==.5)s.classList.add(r===1?'ok':'bad')}
  else if(G.busy)s.textContent=G.pre?`${G.bot.name} חושב… המהלך הבא שלך כבר מוכן.`:`${G.bot.name} חושב… אפשר כבר לתכנן את המהלך הבא.`;
  else if(c.in_check()){s.textContent='שח! המלך שלך מאוים — הצילו אותו.';s.classList.add('bad')}
  else s.textContent=c.history().length?'תורך!':'תורך! גררו כלי, או לחצו עליו ואז על המשבצת.';
@@ -4835,6 +4854,7 @@ function a3Place(o){const[u,v]=a3UV(o.i),[x,y]=a3P(u,v+(o.c?0:.34/8)),cw=a3Cw(o.
 function a3Spr(name,w){const c=A3.atl.c.c[name];if(c)return `<i class="a3spr c" style="--ix:${c[0]}"></i>`;const m=A3.atl[w].c[name];return m?`<i class="a3spr" style="--ix:${m[0]}"></i>`:''}
 function a3Friend(L){const o={};(L.h||'').split(' ').filter(Boolean).forEach(q=>{const [t,sq]=q.includes(':')?q.split(':'):['P',q];o[aIdx(sq)]=t});return o}
 function drawAdvBoard(){const b=AD.b,L=AD.L,w=AD.W.id;a3Scene();const el=$('#advBoard');
+ const ae=document.activeElement,fi=ae&&ae!==el&&el.contains(ae)&&ae.dataset?ae.dataset.i:null;
  const ptg=AD.psel!=null?preTargetsAdv(AD.psel):[];
  const targets=curTargets(),opts=(L.opts||'').split(' ').filter(Boolean).map(aIdx);
  const danger=L.safe&&AD.sel!=null?new Set(wTargets(b,AD.sel).filter(t=>bAttacks(aApply(b,[AD.sel,t]),t))):new Set();
@@ -4852,6 +4872,7 @@ function drawAdvBoard(){const b=AD.b,L=AD.L,w=AD.W.id;a3Scene();const el=$('#adv
   h+=`<button class="${cls}" data-i="${i}" aria-label="${aSq(i)}${nm}">${inner}</button>`}
  el.innerHTML=h;AD.fx={};
  $$('#advBoard .asq').forEach(s=>s.onclick=()=>advTap(+s.dataset.i));
+ if(fi!=null){const n=el.querySelector(`[data-i="${fi}"]`);if(n)try{n.focus({preventScroll:true})}catch(e){}}
  // standing objects
  const ob=$('#a3obj'),fr=a3Friend(L),gates=(L.gt||'').split(' ').filter(Boolean).map(aIdx),list=[];let oh='';
  const add=(i,html,s,cls,z,lift)=>{list.push({i,s,z,lift:lift!=null?lift:/a3spin|a3ball/.test(cls)?700:0});oh+=`<div class="a3o ${cls||''}" data-i="${i}">${html}</div>`};
@@ -4915,7 +4936,7 @@ function advPlay(m){const L=AD.L,before=AD.b[m[1]],mid=AD.b[m[0]]==='P'&&m[1]===
 function advAiTurn(){const L=AD.L;let guard=0;
  while(guard++<2){const t=aTerm(AD.b);if(t){AD.lock=false;return advFinish(t>0)}
   const m=aiMove(AD.b,L);
-  if(m){const cap=isW(AD.b[m[1]]);AD.b=aApply(AD.b,m);AD.last=m;if(cap){AD.lost++;beep(SND.bad);advSay('אוי! חייל צל אכל אחד משלנו.','sad')}else beep(SND.step);drawAdvBoard();advStats();slide(m);if(cap)setTimeout(()=>burst(m[1],'boom'),160)}
+  if(m){const cap=isW(AD.b[m[1]]),capP=AD.b[m[1]];AD.b=aApply(AD.b,m);AD.last=m;try{const mv=AD.b[m[1]];srSay((GCHR[mv]?'שומר צל':(PNAME[mv.toUpperCase()]||'כלי')+' של הצל')+' מ-'+aSq(m[0])+' ל-'+aSq(m[1])+(cap?', אוכל '+(PNAME[capP]||'כלי')+' שלי':''))}catch(e){}if(cap){AD.lost++;beep(SND.bad);advSay('אוי! חייל צל אכל אחד משלנו.','sad')}else beep(SND.step);drawAdvBoard();advStats();slide(m);if(cap)setTimeout(()=>burst(m[1],'boom'),160)}
   const t2=aTerm(AD.b);if(t2){AD.lock=false;return advFinish(t2>0)}
   if(aMoves(AD.b,'w').length){AD.lock=false;if(AD.pre){const pm=AD.pre;AD.pre=null;AD.psel=null;const ok=aMoves(AD.b,'w',L.safe).find(m=>m[0]===pm[0]&&m[1]===pm[1]);if(ok)setTimeout(()=>{if(!AD.over&&!AD.lock)advPlay(ok)},160);else{AD.sel=advKeep(pm[0]);drawAdvBoard()}}else{AD.sel=advKeep(AD.psel!=null?AD.psel:AD.follow);AD.psel=null;drawAdvBoard()}AD.follow=null;return}
   if(!aMoves(AD.b,'b').length){AD.lock=false;AD.over=true;beep(SND.lose);advSay('אף אחד לא יכול לזוז. תיקו! בואו ננסה שוב.','wow');return advResult(false)}
@@ -7189,6 +7210,48 @@ html.night .wworld{filter:saturate(.9) brightness(.88)}
 @media(prefers-reduced-motion:reduce){.wst img,.wbub img,.wtag,.wst.here::before{animation:none}}
 
 .wbub{pointer-events:none}
+/* ---------- accessibility (v74): screen-reader live region + text contrast fixes ---------- */
+.srlive{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* header + red buttons: white text needs a slightly deeper red */
+header{background:linear-gradient(180deg,#d24032,#c0342a)}
+.btn.go{background:linear-gradient(180deg,#d24032,#c43a2d)}
+/* island map tags */
+.wtag{color:#3b2a1a}
+.wtag.r{background:#d24032;color:#fff}
+/* home hero: deeper gold on the text side, solid labels */
+.hero2{background:linear-gradient(120deg,#1f6670 0%,#387b77 35%,#8f6b30 80%,#956a27 100%)!important}
+.hero2 .rcard{background:rgba(0,0,0,.14)!important}
+.rcard span,.rcard em{opacity:1}
+/* bot picker / course cards / adventure */
+.bcard em{background:#15803d}
+.lcard em{color:light-dark(#0d807c,#11a39d)}
+#advGo{background:#15803d}
+/* academy cards */
+.acard span{opacity:1}
+.acard .tagn{background:rgba(0,0,0,.28)}
+.aclvl{color:#5b3fc0}
+.aclockwhy{color:#231c17}
+.aclockwhy a{color:#1d4ed8}
+/* locked ranks and medals: dim the picture, keep the text readable */
+.rkcard{opacity:1}
+.rkcard:not(.got):not(.next)>:not(.rkt){opacity:.55}
+.medal{opacity:1}
+.medal:not(.got) small{color:#6d6058}
+/* events tabs: inactive tab text was white on white */
+.evseg .btn:not(.on){color:var(--ink)}
+/* night sky: ratings and step counter */
+html.night main>.view>.wrap .bar .lvl,html.night .lsbar .lvl{color:#e6dccb}
+/* dark mode: dark text left on dark cards */
+.djh b,.daily b{color:light-dark(#4a3420,#f4ece4)}
+.dring small{color:light-dark(#6d5a46,#d6c8bb)}
+.dchip.off{color:#6d6058}
+
+
+.hero2 p.sub{opacity:1!important}
+.acard[data-ac^="tt"]{--c1:#0369a1!important}
+/* section banners: white title and subtitle need a deeper start colour */
+#v-champs{--sec:#a26815}#v-comp,#v-play{--sec:#d43e33}#v-course{--sec:#0d837e}#v-events,#v-puzzles{--sec:#2872da}
+#v-online{--sec:#168640}#v-quizhost{--sec:#cc339e}#v-ranks{--sec:#b95a08}#v-rewards{--sec:#c84e0a}#v-rush,#v-tasks{--sec:#cc4a0e}
 </style>
 </body>
 </html>
