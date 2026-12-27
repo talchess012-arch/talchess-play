@@ -4532,7 +4532,7 @@ async function startExtra(id){const L=LESSONS.find(l=>l.id===id);if(!L)return;
  if(!XL[id]){AC.course=null;AC.lock='x:'+id;if(location.hash!=='#acad')location.hash='#acad';else renderAcad();return}
  SCRIPTS['x-'+id]=XL[id];LS.id='x-'+id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
  $('#lsTitle').textContent=`תרגילים למתקדמים: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
-const INTRO={p:{src:'intro-pawn.mp4',poster:'intro-pawn.jpg',t:'פיפי החייל מציג את עצמו'}};
+const INTRO={};[['r','rook','צביקה הצריח'],['b','bishop','רוני הרץ'],['q','queen','מלכת הלוח'],['n','knight','ניצן הפרש'],['p','pawn','פיפי החייל'],['k','king','המלך עוזי']].forEach(([id,f,n])=>{INTRO[id]={src:`intro-${f}.mp4`,poster:`intro-${f}.jpg`,t:`${n} מציג את עצמו`}});INTRO.q.t='מלכת הלוח מציגה את עצמה';
 function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);LS.id=id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
  $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';
  const iv=INTRO[id],vb=$('#lsVid');vb.hidden=!iv;
