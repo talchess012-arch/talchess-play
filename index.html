@@ -4824,25 +4824,40 @@ async function clPrep(){const s=CLP.spec;if(s.A)return;const fig={};for(const p 
  s.A={pc:await clPieces(),fig,opp:await clImg(s.oppImg),logo:await clLogo(),show:await clImg(s.showImg)};
  try{await document.fonts.load('96px "Secular One"');await document.fonts.load('700 40px Rubik')}catch(e){}}
 function clPreview(){const s=CLP.spec,cv=$('#clipCv');if(!s||!s.A||!cv||CLP.busy)return;const clip=TCClip.make(clCfg(s,($('#clipName').value||'').trim()),s.A);clip.render(cv.getContext('2d'),clip.dur-1.4)}
+// length of a recorded clip in seconds (NaN when the browser cannot tell)
+function clDur(blob){return new Promise(r=>{let ok=false;const fin=d=>{if(ok)return;ok=true;try{URL.revokeObjectURL(u)}catch(e){}r(d)};const v=document.createElement('video'),u=URL.createObjectURL(blob);v.preload='metadata';v.muted=true;
+ v.onloadedmetadata=()=>{if(v.duration===Infinity||isNaN(v.duration)){v.ontimeupdate=()=>{v.ontimeupdate=null;fin(v.duration)};try{v.currentTime=1e6}catch(e){fin(NaN)}}else fin(v.duration)};v.onerror=()=>fin(NaN);setTimeout(()=>fin(NaN),5000);v.src=u})}
+// record one take with one format; resolves {blob,mt,err}
+async function clRec(clip,ctx,type){const cv=$('#clipCv'),bar=$('#clipBar');let ac=null,parts=[],err=null;
+ try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();try{await ac.resume()}catch(e){}const dst=ac.createMediaStreamDestination(),mix=ac.createGain();mix.connect(dst);if(saved.sound)mix.connect(ac.destination);
+  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);
+  const mr=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}:{});mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  mr.onerror=e=>{err=(e&&e.error)||'error'};
+  const done=new Promise(r=>mr.onstop=r);const t0=ac.currentTime+.08;TCClip.music(ac,mix,t0,clip.dur,clip.events);
+  clip.render(ctx,0);mr.start(250);const st=performance.now()+80;
+  await new Promise(res=>{const f=()=>{const t=Math.max(0,(performance.now()-st)/1000);clip.render(ctx,Math.min(t,clip.dur));bar.firstElementChild.style.width=Math.min(100,t/clip.dur*100)+'%';
+   if(t<clip.dur&&CLP.busy&&!err&&mr.state==='recording')requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  if(mr.state==='recording'){await new Promise(r=>setTimeout(r,120));mr.stop()}else if(!err)err='stopped early';
+  await Promise.race([done,new Promise(r=>setTimeout(r,3000))]);stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  const mt=(mr.mimeType||type||'video/webm').split(';')[0];return{blob:new Blob(parts,{type:mt}),mt,err}}
+ catch(e){return{err:e||'error'}}finally{try{ac&&ac.close()}catch(e){}}}
 async function clipMake(){if(CLP.busy)return;const s=CLP.spec;if(!s)return;CLP.busy=true;await clPrep();
  const name=($('#clipName').value||'').trim().slice(0,20);saved.clipName=name;save();
  const cv=$('#clipCv'),vid=$('#clipVid'),bar=$('#clipBar'),btns=$('#clipBtns'),msg=$('#clipMsg');vid.hidden=true;cv.hidden=false;bar.hidden=false;btns.innerHTML='';
  msg.textContent=clT('יוצרים את הסרטון… זה לוקח כמה שניות.','Making your clip… it takes a few seconds.');
  const clip=TCClip.make(clCfg(s,name),s.A),ctx=cv.getContext('2d');
- const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
- const type=window.MediaRecorder?types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'':'';
  if(!window.MediaRecorder||!cv.captureStream){return clFallback(clip,ctx,name)}
- let ac=null,parts=[];
- try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();const dst=ac.createMediaStreamDestination(),mix=ac.createGain();mix.connect(dst);if(saved.sound)mix.connect(ac.destination);
-  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);
-  const mr=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:3500000,audioBitsPerSecond:128000}:{});mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  const done=new Promise(r=>mr.onstop=r);const t0=ac.currentTime+.08;TCClip.music(ac,mix,t0,clip.dur,clip.events);
-  clip.render(ctx,0);mr.start(250);const st=performance.now()+80;
-  await new Promise(res=>{const f=()=>{const t=Math.max(0,(performance.now()-st)/1000);clip.render(ctx,Math.min(t,clip.dur));bar.firstElementChild.style.width=Math.min(100,t/clip.dur*100)+'%';if(t<clip.dur&&CLP.busy)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-  await new Promise(r=>setTimeout(r,120));mr.stop();await done;try{ac.close()}catch(e){}
-  if(!CLP.busy)return;
-  const mt=(mr.mimeType||type||'video/webm').split(';')[0],blob=new Blob(parts,{type:mt}),ext=mt.includes('mp4')?'mp4':'webm';
-  clDone(blob,ext,name)}catch(e){console.warn('clip',e);try{ac&&ac.close()}catch(_){}return clFallback(clip,ctx,name)}}
+ // H.264 level 4 first (level 3 is too small for 720x1280 and some phones stop after a few seconds), then other formats
+ const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1.42e028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+ const cands=[];types.forEach(t=>{try{if(MediaRecorder.isTypeSupported(t))cands.push(t)}catch(e){}});if(!cands.length)cands.push('');
+ const tried=new Set();
+ for(const type of cands){if(tried.size>=3)break;tried.add(type);
+  const r=await clRec(clip,ctx,type);if(!CLP.busy)return;
+  if(!r.err&&r.blob&&r.blob.size>20000){if(r.mt.includes('mp4')){try{const f=mp4Flat(await r.blob.arrayBuffer());if(f)r.blob=new Blob([f],{type:'video/mp4'})}catch(e){console.warn('clip flat',e)}}
+   const d=await clDur(r.blob);if(isNaN(d)||d>=clip.dur-1.5){const ext=r.mt.includes('mp4')?'mp4':'webm';return clDone(r.blob,ext,name)}console.warn('clip short',type,d)}
+  else console.warn('clip fail',type,r.err);
+  msg.textContent=clT('עוד רגע… מנסים שוב בדרך אחרת.','One moment… trying another way.')}
+ return clFallback(clip,ctx,name)}
 function clDone(blob,ext,name){const vid=$('#clipVid'),cv=$('#clipCv'),btns=$('#clipBtns'),msg=$('#clipMsg'),bar=$('#clipBar');if(!vid)return;CLP.busy=false;
  if(CLP.url)URL.revokeObjectURL(CLP.url);CLP.url=URL.createObjectURL(blob);vid.src=CLP.url;vid.hidden=false;cv.hidden=true;bar.hidden=true;
  const fname=`talchess-${(name||'moment').replace(/[^\p{L}\p{N}_-]+/gu,'-')}.${ext}`,file=new File([blob],fname,{type:blob.type});
@@ -4881,6 +4896,77 @@ function clipSpecWorld(wi,W,crown){const hero=({pawn:'p',knight:'n',bishop:'b',r
 function clipSpecRank(i,name,s,n){const hero=RANKS[i]?RANKS[i][2]:'p',rn=clEn()&&typeof tr==='function'?tr(name):name;
  return{showImg:'adv-w6.jpg',cfg:{kind:'card',hero,title:clT('דרגה חדשה!','A new rank!'),boardTitle:clT('מבחן הדרגה עבר בהצלחה','Rank test passed'),showText:clT(`דרגת ${rn}`,`Rank: ${rn}`),
   line1:clT(`דרגה חדשה: ${rn}!`,`New rank: ${rn}!`),line2:clT(`${s} תשובות נכונות מתוך ${n}`,`${s} correct answers out of ${n}`),badge:clT('🏅 תעודה של טל-שחמט','🏅 A TalChess certificate')}}}
+
+// Turns a fragmented MP4 (what Chrome's recorder makes) into a regular MP4 with one index and a real duration.
+// Some apps (WhatsApp) read only the first fragment of a fragmented file and cut the video to a few seconds.
+function mp4Flat(buf){
+ const d=new DataView(buf),u8=new Uint8Array(buf),L=buf.byteLength;
+ const typ=o=>String.fromCharCode(u8[o+4],u8[o+5],u8[o+6],u8[o+7]);
+ function boxes(s,e){const a=[];let o=s;while(o+8<=e){let sz=d.getUint32(o),h=8;if(sz===1){sz=Number(d.getBigUint64(o+8));h=16}else if(sz===0)sz=e-o;if(sz<h||o+sz>e)break;a.push({t:typ(o),o,sz,h,b:o+h,e:o+sz});o+=sz}return a}
+ const kid=(bx,t)=>boxes(bx.b,bx.e).find(x=>x.t===t);
+ const top=boxes(0,L),ftyp=top.find(x=>x.t==='ftyp'),moov=top.find(x=>x.t==='moov');
+ if(!moov||!top.some(x=>x.t==='moof'))return null;
+ const trex={};const mvex=kid(moov,'mvex');if(mvex)boxes(mvex.b,mvex.e).filter(x=>x.t==='trex').forEach(x=>{const b=x.b+4;trex[d.getUint32(b)]={sdi:d.getUint32(b+4),dur:d.getUint32(b+8),size:d.getUint32(b+12),flags:d.getUint32(b+16)}});
+ const tracks={};const trakIds=[];
+ boxes(moov.b,moov.e).filter(x=>x.t==='trak').forEach(tk=>{const th=kid(tk,'tkhd'),v=u8[th.b],id=d.getUint32(th.b+(v?20:12));const md=kid(tk,'mdia'),mh=kid(md,'mdhd'),mv=u8[mh.b],ts=d.getUint32(mh.b+(mv?20:12));
+  tracks[id]={id,ts,s:[],chunks:[]};trakIds.push(id)});
+ // read every fragment
+ top.forEach(mf=>{if(mf.t!=='moof')return;let prevEnd=null;
+  boxes(mf.b,mf.e).filter(x=>x.t==='traf').forEach(tf=>{const hd=kid(tf,'tfhd');const fl=d.getUint32(hd.b)&0xffffff;let p=hd.b+4;const id=d.getUint32(p);p+=4;const T=tracks[id],X=trex[id]||{dur:0,size:0,flags:0};if(!T)return;
+   let base=mf.o;if(fl&1){base=Number(d.getBigUint64(p));p+=8}else if(!(fl&0x20000)&&prevEnd!==null)base=prevEnd;
+   if(fl&2)p+=4;let ddur=X.dur,dsz=X.size,dfl=X.flags;if(fl&8){ddur=d.getUint32(p);p+=4}if(fl&0x10){dsz=d.getUint32(p);p+=4}if(fl&0x20){dfl=d.getUint32(p);p+=4}
+   const tfd=kid(tf,'tfdt');let dt=tfd?(u8[tfd.b]?Number(d.getBigUint64(tfd.b+4)):d.getUint32(tfd.b+4)):null;if(dt===null&&T.s.length){const l=T.s[T.s.length-1];dt=l.dt+l.du}if(dt===null)dt=0;
+   let pos=null;
+   boxes(tf.b,tf.e).filter(x=>x.t==='trun').forEach(tr=>{const ver=u8[tr.b],f=d.getUint32(tr.b)&0xffffff;let q=tr.b+4;const n=d.getUint32(q);q+=4;
+    if(f&1){pos=base+d.getInt32(q);q+=4}else if(pos===null)pos=base;let ffl=null;if(f&4){ffl=d.getUint32(q);q+=4}
+    const ch={off:pos,n:0};
+    for(let i=0;i<n;i++){let du=ddur,sz=dsz,sf=(i===0&&ffl!==null)?ffl:dfl,ct=0;if(f&0x100){du=d.getUint32(q);q+=4}if(f&0x200){sz=d.getUint32(q);q+=4}if(f&0x400){sf=d.getUint32(q);q+=4}if(f&0x800){ct=ver?d.getInt32(q):d.getUint32(q);q+=4}
+     T.s.push({sz,du,sync:!(sf&0x10000),ct,src:pos,dt});dt+=du;pos+=sz;ch.n++}
+    if(ch.n)T.chunks.push(ch)});
+   prevEnd=pos})});
+ if(trakIds.some(id=>!tracks[id].s.length))return null;
+ // durations from real decode times (the last sample of a fragment often carries a placeholder)
+ trakIds.forEach(id=>{const S=tracks[id].s,b0=S[0].dt;for(let i=0;i<S.length-1;i++){const g=S[i+1].dt-S[i].dt;S[i].du=g>0?g:1}const l=S[S.length-1];if(!(l.du>1))l.du=S.length>1?S[S.length-2].du:1;S.forEach(x=>x.dt-=b0)});
+ // writing helpers
+ const be32=v=>[v>>>24&255,v>>>16&255,v>>>8&255,v&255];
+ const box=(t,parts)=>{let n=8;parts.forEach(p=>n+=p.length);const o=new Uint8Array(n);o.set(be32(n),0);for(let i=0;i<4;i++)o[4+i]=t.charCodeAt(i);let k=8;parts.forEach(p=>{o.set(p,k);k+=p.length});return o};
+ const full=(t,v,f,arr)=>box(t,[new Uint8Array([v,f>>16&255,f>>8&255,f&255]),new Uint8Array(arr)]);
+ const raw=bx=>u8.slice(bx.o,bx.e);
+ // mdat layout: chunks in file order (keeps audio and video interleaved)
+ const all=[];trakIds.forEach(id=>tracks[id].chunks.forEach(c=>all.push({id,c})));all.sort((a,b)=>a.c.off-b.c.off);
+ let mdatLen=0;
+ trakIds.forEach(id=>{const T=tracks[id];let k=0;T.chunks.forEach(c=>{c.samples=T.s.slice(k,k+c.n);k+=c.n;c.len=c.samples.reduce((a,s)=>a+s.sz,0)})});
+ all.forEach(x=>{x.len=x.c.len;mdatLen+=x.len});
+ const mvh=kid(moov,'mvhd'),mvts=d.getUint32(mvh.b+(u8[mvh.b]?20:12));
+ const durOf=T=>T.s.reduce((a,s)=>a+s.du,0);
+ let movDur=0;trakIds.forEach(id=>{movDur=Math.max(movDur,Math.round(durOf(tracks[id])*mvts/tracks[id].ts))});
+ function patchDur(bx,dur){const c=raw(bx),v=c[8],dv=new DataView(c.buffer);if(bx.t==='tkhd'){if(v)dv.setBigUint64(8+28,BigInt(dur));else dv.setUint32(8+20,dur)}else{if(v)dv.setBigUint64(8+24,BigInt(dur));else dv.setUint32(8+16,dur)}return c}
+ function stbl(T,stsd,chunkOffs){const S=T.s,out=[raw(stsd)];
+  const stts=[];S.forEach(s=>{const l=stts[stts.length-1];if(l&&l[1]===s.du)l[0]++;else stts.push([1,s.du])});
+  out.push(full('stts',0,0,[...be32(stts.length),...stts.flatMap(x=>[...be32(x[0]),...be32(x[1])])]));
+  if(S.some(s=>s.ct)){const neg=S.some(s=>s.ct<0),ct=[];S.forEach(s=>{const l=ct[ct.length-1];if(l&&l[1]===s.ct)l[0]++;else ct.push([1,s.ct])});out.push(full('ctts',neg?1:0,0,[...be32(ct.length),...ct.flatMap(x=>[...be32(x[0]),...be32(x[1]>>>0)])]))}
+  if(S.some(s=>!s.sync)){const k=[];S.forEach((s,i)=>{if(s.sync)k.push(i+1)});out.push(full('stss',0,0,[...be32(k.length),...k.flatMap(be32)]))}
+  const sc=[];T.chunks.forEach((c,i)=>{const l=sc[sc.length-1];if(!l||l[1]!==c.n)sc.push([i+1,c.n,1])});
+  out.push(full('stsc',0,0,[...be32(sc.length),...sc.flatMap(x=>[...be32(x[0]),...be32(x[1]),...be32(x[2])])]));
+  out.push(full('stsz',0,0,[...be32(0),...be32(S.length),...S.flatMap(s=>be32(s.sz))]));
+  out.push(full('stco',0,0,[...be32(chunkOffs.length),...chunkOffs.flatMap(be32)]));
+  return box('stbl',out)}
+ function buildMoov(offs){const parts=[patchDur(mvh,movDur)];
+  boxes(moov.b,moov.e).forEach(x=>{if(x.t==='mvhd'||x.t==='mvex')return;if(x.t!=='trak'){parts.push(raw(x));return}
+   const th=kid(x,'tkhd'),id=d.getUint32(th.b+(u8[th.b]?20:12)),T=tracks[id],dm=durOf(T),dmv=Math.round(dm*mvts/T.ts);
+   const tp=[];boxes(x.b,x.e).forEach(y=>{if(y.t==='tkhd')tp.push(patchDur(y,dmv));else if(y.t==='edts')return;else if(y.t==='mdia'){
+     const mp=[];boxes(y.b,y.e).forEach(z=>{if(z.t==='mdhd')mp.push(patchDur(z,dm));else if(z.t==='minf'){
+       const np=[];boxes(z.b,z.e).forEach(w=>{if(w.t==='stbl')np.push(stbl(T,kid(w,'stsd'),offs[id]));else np.push(raw(w))});mp.push(box('minf',np))}else mp.push(raw(z))});tp.push(box('mdia',mp))}else tp.push(raw(y))});
+   parts.push(box('trak',tp))});
+  return box('moov',parts)}
+ const zero={};trakIds.forEach(id=>zero[id]=tracks[id].chunks.map(()=>0));
+ const head=ftyp?raw(ftyp):new Uint8Array(0),mlen=buildMoov(zero).length,dataStart=head.length+mlen+8;
+ if(dataStart+mdatLen>0xffffffff)return null;
+ const offs={};trakIds.forEach(id=>offs[id]=[]);let k=dataStart;all.forEach(x=>{offs[x.id][tracks[x.id].chunks.indexOf(x.c)]=k;k+=x.len});
+ const mo=buildMoov(offs),out=new Uint8Array(head.length+mo.length+8+mdatLen);out.set(head,0);out.set(mo,head.length);
+ let w=head.length+mo.length;out.set(be32(8+mdatLen),w);out.set([109,100,97,116],w+4);w+=8;
+ all.forEach(x=>{x.c.samples.forEach(s=>{out.set(u8.subarray(s.src,s.src+s.sz),w);w+=s.sz})});
+ return out.buffer}
 
 saved.solved=saved.solved.map(x=>typeof x==='number'?'m1-'+(x+1):x);
 let sb=null,me=null,pushT=null,online=false;
