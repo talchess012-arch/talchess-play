@@ -673,7 +673,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
    <h2>אני משחק עם</h2>
    <div class="seg" id="side"><button class="btn on" data-c="w">הלבנים</button><button class="btn" data-c="b">השחורים</button></div>
    </div>
-   <div class="row"><button class="btn go" id="newG">משחק חדש</button><button class="btn" id="undo">ביטול מהלך</button><button class="btn" id="hintP">רמז</button><button class="btn" id="resign">כניעה</button></div>
+   <div class="row"><button class="btn go" id="newG">משחק חדש</button><button class="btn" id="undo">ביטול מהלך</button><button class="btn" id="hintP">רמז</button><button class="btn" id="drawP">הצעת תיקו</button><button class="btn" id="resign">כניעה</button></div>
    <h2>מהלכים</h2>
    <div class="moves" id="mList"></div>
    <h2>צבע הלוח</h2>
@@ -4158,9 +4158,15 @@ var I18N_EN={
 "נקודות": "Points",
 "תשחקו עם הלבנים": "You play White",
 "תשחקו עם השחורים": "You play Black",
-"מה המהלך הכי טוב? גוררים או לוחצים על כלי ואז על המשבצת.": "What's the best move? Drag or tap a piece, then the square."
+"מה המהלך הכי טוב? גוררים או לוחצים על כלי ואז על המשבצת.": "What's the best move? Drag or tap a piece, then the square.",
+"הצעת תיקו": "Offer a draw",
+"עוד מוקדם להציע תיקו. בואו נשחק עוד קצת!": "It's too early to offer a draw. Let's play a bit more!",
+"כבר הצעת תיקו לפני רגע. נמשיך לשחק!": "You just offered a draw. Let's keep playing!",
+"לא תודה, אני רוצה להמשיך לשחק!": "No thanks, I want to keep playing!",
+"הסכמתם על תיקו. משחק צמוד!": "You agreed to a draw. A close game!"
 };
 var I18N_PAT=[
+[/^תיקו בהסכמה! (.+) קיבל את ההצעה\.$/,m=>`A draw by agreement! ${tr(m[1])} accepted your offer.`],
  [/^(.*?)\s*·\s*(\d{3,4})$/,m=>tr(m[1])+' · '+m[2]],
  [/^חידה (\d+)$/,m=>'Puzzle '+m[1]],
  [/^דמות (\d+)$/,m=>'Character '+m[1]],
@@ -4433,7 +4439,7 @@ function overlay(){
  const c=G.c,o=$('#oPlay'),ae=document.activeElement,kb=o.hidden&&ae&&$('#bPlay').contains(ae),kf=()=>{if(kb){const f=o.querySelector('button,a');if(f)try{f.focus()}catch(e){}}};
  if(G.promo){o.hidden=false;o.innerHTML=`<div class="card"><h3>החייל הוכתר!</h3><p>לאיזה כלי להפוך אותו?</p><div class="promo">${['q','r','b','n'].map(t=>`<button data-p="${t}" aria-label="${PHE[t]}"><i class="pc ${G.me}${t}"></i></button>`).join('')}</div></div>`;kf();if(kb)srSay('החייל הוכתר! לאיזה כלי להפוך אותו?');return}
  if(G.done){
-  const r=G.result,t=r===1?'ניצחת!':r===0?(G.why==='resign'?'נכנעת':'הפסדת הפעם'):'תיקו',p=r===1?'מט מושלם — קיבלת 3 כוכבים.':r===0?'כל אלוף הפסיד הרבה לפני שניצח.':'אף צד לא יכול לנצח בעמדה הזאת.';
+  const r=G.result,t=r===1?'ניצחת!':r===0?(G.why==='resign'?'נכנעת':'הפסדת הפעם'):'תיקו!',p=r===1?'מט מושלם — קיבלת 3 כוכבים.':r===0?'כל אלוף הפסיד הרבה לפני שניצח.':G.why==='agree'?'הסכמתם על תיקו. משחק צמוד!':'אף צד לא יכול לנצח בעמדה הזאת.';
   const ar=G.mode==='arena';
   o.hidden=false;o.innerHTML=`<div class="card"><h3>${t}</h3><p>${p}</p><p>דירוג: <b>${rTxt(saved.gr)}</b> ${dTxt(G.delta)}</p>${ar?'<a class="btn go" href="#arena">חזרה לטורניר</a>':'<button class="btn go" data-new="1">משחק חדש</button>'}<button class="btn" data-an="1">ניתוח המשחק עם המנוע</button></div>`;kf();if(kb)srSay(t+'. '+p);return}
  o.hidden=true;o.innerHTML='';
@@ -4442,13 +4448,13 @@ $('#oPlay').onclick=e=>{const p=e.target.closest('[data-p]');if(p&&G.promo){cons
 function playState(){
  const c=G.c,s=$('#sPlay');s.className='say';
  if(c.game_over()&&!G.done)finish(c.in_checkmate()?(c.turn()!==G.me?1:0):.5,'board');
- if(G.done){const r=G.result;s.textContent=r===1?'מט! ניצחת — כל הכבוד!':r===0?(G.why==='resign'?'נכנעת. בפעם הבאה!':`מט. ${G.bot.name} ניצח הפעם.`):'תיקו! אף אחד לא ניצח.';if(r!==.5)s.classList.add(r===1?'ok':'bad')}
+ if(G.done){const r=G.result;s.textContent=r===1?'מט! ניצחת — כל הכבוד!':r===0?(G.why==='resign'?'נכנעת. בפעם הבאה!':`מט. ${G.bot.name} ניצח הפעם.`):G.why==='agree'?`תיקו בהסכמה! ${G.bot.name} קיבל את ההצעה.`:'תיקו! אף אחד לא ניצח.';if(r!==.5)s.classList.add(r===1?'ok':'bad')}
  else if(G.busy)s.textContent=G.pre?`${G.bot.name} חושב… המהלך הבא שלך כבר מוכן.`:`${G.bot.name} חושב… אפשר כבר לתכנן את המהלך הבא.`;
  else if(c.in_check()){s.textContent='שח! המלך שלך מאוים — הצילו אותו.';s.classList.add('bad')}
  else s.textContent=c.history().length?'תורך!':'תורך! גררו כלי, או לחצו עליו ואז על המשבצת.';
  const h=c.history();$('#mList').innerHTML=h.map((m,i)=>(i%2?'':`<span class="n">${i/2+1}.</span>`)+`<span>${m}</span>`).join('');$('#mList').scrollTop=1e5;
  budSync(s,'knight',G.busy&&!G.done);
- $('#undo').disabled=G.busy||h.length<2||G.done;$('#hintP').disabled=G.busy||G.done;$('#resign').disabled=G.done||h.length<2;
+ $('#undo').disabled=G.busy||h.length<2||G.done;$('#hintP').disabled=G.busy||G.done;$('#resign').disabled=G.done||h.length<2;$('#drawP').disabled=G.busy||G.done||h.length<2;
 }
 function renderPlay(anim){
  const c=G.c;
@@ -4498,9 +4504,14 @@ function playClick(sq){
  const p=c.get(sq);G.sel=p&&p.color===G.me&&G.sel!==sq?sq:null;G.hint=null;renderPlay();
 }
 function playDrop(from,to){if(G.busy||G.c.turn()!==G.me){if(preTargets(from).includes(to)){G.pre={from,to};G.psel=null}renderPlay();return}if(!tryMove(from,to,false)){G.sel=null;renderPlay()}}
-function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=curBot();botSay('');setTimeout(()=>botSay(G.bot.hi,3600),300);G.c=new Chess();G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
-function startGame(bot,color,mode){G.mode=mode;G.bot=bot;G.me=color;G.c=new Chess();G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
+function newGame(){if(G.mode==='arena'&&!G.done)return;siteBump('play');G.mode='quick';G.bot=curBot();botSay('');setTimeout(()=>botSay(G.bot.hi,3600),300);G.c=new Chess();G.drawAsk=0;G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
+function startGame(bot,color,mode){G.mode=mode;G.bot=bot;G.me=color;G.c=new Chess();G.drawAsk=0;G.pre=G.psel=null;$('#bPlay')._sh=[];G.sel=G.last=G.hint=G.promo=G.delta=G.result=null;G.done=G.busy=false;renderPlay();aiTurn()}
 $('#newG').onclick=newGame;
+$('#drawP').onclick=()=>{if(G.done||G.busy||G.c.turn()!==G.me)return;const n=G.c.history().length;
+ if(n<20){botSay('עוד מוקדם להציע תיקו. בואו נשחק עוד קצת!',3500);return}
+ if(G.drawAsk&&n-G.drawAsk<10){botSay('כבר הצעת תיקו לפני רגע. נמשיך לשחק!',3500);return}
+ G.drawAsk=n;const v=-nega(G.c,2,-Infinity,Infinity);
+ if(v<=30){finish(.5,'agree');renderPlay()}else botSay('לא תודה, אני רוצה להמשיך לשחק!',3500)};
 $('#resign').onclick=()=>{if(G.done)return;if($('#resign').dataset.sure!=='1'){$('#resign').dataset.sure='1';$('#resign').textContent='בטוח? לחצו שוב';setTimeout(()=>{$('#resign').dataset.sure='';$('#resign').textContent='כניעה'},3000);return}$('#resign').dataset.sure='';$('#resign').textContent='כניעה';finish(0,'resign');renderPlay()};
 $('#undo').onclick=()=>{if(G.done||G.busy)return;G.pre=G.psel=null;G.c.undo();if(G.c.turn()!==G.me)G.c.undo();G.sel=G.hint=null;const h=G.c.history({verbose:true});G.last=h[h.length-1]||null;renderPlay()};
 $('#hintP').onclick=async()=>{if(G.done||G.busy||G.c.turn()!==G.me)return;const c=G.c,fen=c.fen(),bt=$('#hintP');bt.disabled=true;let m=null;
