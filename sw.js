@@ -1,5 +1,5 @@
 // טל-שחמט — offline support. Bump VERSION when publishing a new index.html.
-const VERSION = 'talchess-v5';
+const VERSION = 'talchess-v6';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.hostname.endsWith('supabase.co') || /\.mp3$/.test(url.pathname)) return; // accounts, sync and voice recordings always go to the network
+  if (req.method !== 'GET' || url.hostname.endsWith('supabase.co') || /\.(mp3|mp4)$/.test(url.pathname)) return; // accounts, sync and voice recordings always go to the network
   // the page itself: network first, so updates arrive; fall back to the saved copy offline
   const isApp = url.origin === location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'));
   if (isApp) {

@@ -289,6 +289,50 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
  .agame:fullscreen{display:grid;align-content:center;justify-content:center;grid-template-columns:250px minmax(0,min(calc(100vh - 6vh),1fr)) 250px}
  .agame:fullscreen .aboardwrap{width:min(100%,calc(100vh - 6vh))}
 }
+/* grand finale */
+.advfin{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 45%,rgba(60,35,5,.35),rgba(10,6,2,.85)),url(a3-w6-bg.webp) center/cover;overflow:hidden;animation:finIn .6s ease both;direction:rtl}
+@keyframes finIn{from{opacity:0}}
+.advfin canvas.fw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.finskip{position:absolute;top:14px;left:14px;z-index:5;border:0;border-radius:12px;background:rgba(255,250,240,.85);font:inherit;font-weight:800;padding:8px 16px;cursor:pointer}
+.finstage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fincap{color:#fde68a;font-weight:800;font-size:clamp(20px,3vw,30px);text-shadow:0 2px 6px #000;animation:finCap 4.6s ease both;position:absolute;top:18vh}
+@keyframes finCap{0%,8%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}
+.fincrown{z-index:2;position:absolute;top:30vh;width:min(46vw,34vh);overflow:visible;filter:drop-shadow(0 0 0 #facc15);animation:finCrown 6.4s ease both}
+@keyframes finCrown{0%,55%{transform:translateY(0) scale(1);filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}66%{filter:drop-shadow(0 0 28px #fde047)}78%{transform:translateY(0) scale(1.08);opacity:1}93%{transform:translateY(26vh) scale(.35);opacity:1}100%{transform:translateY(28vh) scale(.2);opacity:0}}
+.finp{animation:finPiece .75s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.8s + var(--i)*.48s)}
+@keyframes finPiece{from{transform:translate(var(--fx),var(--fy)) rotate(40deg) scale(.4);opacity:0}30%{opacity:1}}
+.finband{animation:finBand .5s ease both;animation-delay:3.7s}@keyframes finBand{from{opacity:0;transform:scaleX(.2);transform-origin:center}}
+.finflash{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#fff7c2,rgba(255,240,150,0) 60%);opacity:0;animation:finFlash 1.2s ease both;animation-delay:5.9s;pointer-events:none;z-index:2}
+@keyframes finFlash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.finrow{position:absolute;bottom:4vh;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:clamp(4px,1.5vw,22px)}.fing{display:flex;align-items:flex-end;gap:clamp(2px,1.2vw,18px)}.fing.r{justify-content:flex-end}.fing.l{justify-content:flex-start}
+.finrow .figwrap,.finrow img,.finrow svg{display:block}
+.finking{width:min(30vw,31vh);animation:finKing .9s cubic-bezier(.3,1.5,.5,1) both;animation-delay:4.4s}
+.finking>*{width:100%;height:auto}
+@keyframes finKing{from{transform:translateY(60vh)}}
+.finking::after{content:'';position:absolute}
+.finf{width:min(14vw,18vh);animation:finF .7s cubic-bezier(.3,1.6,.5,1) both,finHop .9s ease-in-out infinite;animation-delay:calc(6.2s + var(--k)*.12s),calc(7s + var(--k)*.15s)}
+.finf>*{width:100%;height:auto}
+@keyframes finF{from{transform:translateY(50vh) scale(.6);opacity:0}}
+@keyframes finHop{50%{transform:translateY(-14px)}}
+.fintxt{position:absolute;top:3vh;text-align:center;padding:0 16px;animation:finTxt .8s cubic-bezier(.3,1.5,.5,1) both;animation-delay:6.1s;z-index:4}
+.fintxt h2{margin:0;font-family:'Secular One',Rubik,sans-serif;font-size:clamp(40px,min(8vw,11vh),96px);color:#fde047;text-shadow:0 5px 0 #92400e,0 0 30px rgba(250,204,21,.6)}
+.fintxt p{margin:8px auto 14px;max-width:640px;color:#fff;font-weight:700;font-size:clamp(17px,2.2vw,24px);text-shadow:0 2px 6px #000}
+.fintxt .abtns{animation:finTxt .6s ease both;animation-delay:7.2s;justify-content:center}
+@keyframes finTxt{from{transform:scale(.4);opacity:0}}
+.advfin.still *,.advfin.still{animation-delay:0s!important;animation-duration:.01s!important}
+.advfin.still .finf{animation:none}
+.advfin.still .fincap{opacity:0}
+.finre{border:0;cursor:pointer;font:inherit;font-weight:800;background:linear-gradient(#fde68a,#facc15);color:#5c3a06}
+.certov{position:fixed;inset:0;z-index:9999;background:#f3ede2;overflow:auto;padding:16px;direction:rtl}
+.cert{max-width:1000px;margin:12px auto;aspect-ratio:297/210;background:#fffdf6;border:14px solid #c9962b;outline:3px solid #7c4a03;outline-offset:-24px;display:grid;place-items:center;text-align:center;color:#3b2a1a}
+.certin{padding:30px}.certin small{font-weight:700;color:#92400e;font-size:18px}.cert h1{font-family:'Secular One',Rubik;font-size:64px;margin:4px 0;color:#b45309}
+.certk{width:110px;margin:0 auto}.certk>*{width:100%;height:auto}
+.certn{font-family:'Secular One',Rubik;font-size:52px;border-bottom:3px solid #c9962b;display:inline-block;padding:0 30px;margin:6px 0 10px}
+.cert p{font-size:22px;font-weight:600;margin:6px 0}.certs{font-weight:800;color:#b45309;font-size:20px;margin-top:8px}.certd{margin-top:6px;color:#6d6058}
+@media print{body.certon>*:not(.certov){display:none!important}.certov{position:static;padding:0;background:#fff}.certov .cardsbar{display:none}.cert{margin:0;max-width:none;height:190mm;aspect-ratio:auto}}
+
+.advfin .figw,.certk .figw{display:block;width:100%}.advfin .figw img,.certk .figw img{display:block;width:100%;height:auto}.advfin .figw>svg,.certk .figw>svg{display:none}.advfin .figw.nofig>svg,.certk .figw.nofig>svg{display:block;width:100%;height:auto}
+.cert{outline:none;box-shadow:inset 0 0 0 10px #fffdf6,inset 0 0 0 13px #7c4a03}
 /* ---------- 3D adventure level ---------- */
 .agame.a3{display:flex!important;flex-direction:column;align-items:stretch!important;gap:10px;background:linear-gradient(180deg,#cfeefc,#f6e9cf);padding:14px 16px 18px}
 .agame.a3>.alvlbg{display:none}
@@ -727,7 +771,7 @@ table.st{width:100%;border-collapse:collapse;margin-top:12px;font-size:16px}
  </section>
 
  <section class="view lessonv" id="v-lesson" aria-label="שיעור">
-  <div class="wrap"><div class="bar"><span class="who" id="lsTitle"></span><span class="lvl" id="lsStep"></span></div><div class="board lesson-board" id="bLesson"></div><div class="steps" id="lsDots"></div></div>
+  <div class="wrap"><div class="bar"><span class="who" id="lsTitle"></span><button class="vidbtn" id="lsVid" type="button" hidden>▶ סרטון פתיחה</button><span class="lvl" id="lsStep"></span></div><div class="board lesson-board" id="bLesson"></div><div class="steps" id="lsDots"></div></div>
   <div class="panel lsp">
    <div class="stage"><span class="ch big bounce" id="lsChar" data-mood="happy"></span><div class="bubble" id="lsBubble" aria-live="polite"></div><button class="vtog" data-vtog type="button">🗣️</button></div>
    <div class="row lsbtns"><button class="btn" id="lsAgain">שמע שוב</button><button class="btn go" id="lsNext">המשך</button></div>
@@ -3215,7 +3259,7 @@ function renderHome(){
  $('#home2').innerHTML=`
  <div class="hero2">
   <div><span class="livecnt" hidden><i></i><b></b></span><h1>${hi}</h1><p class="sub">${sub}${ios?' טיפ: כדי להתקין כאפליקציה, לחצו על "שיתוף" ואז "הוסף למסך הבית".':''}</p>
-   <div class="cta"><a class="p" href="#adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>${adv?'להמשיך בהרפתקה':'יוצאים להרפתקה'}</a><a href="#play"><svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor"/></svg>משחק מהיר</a></div>
+   <div class="cta"><a class="p" href="#adv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg>${adv?'להמשיך בהרפתקה':'יוצאים להרפתקה'}</a><a href="#play"><svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5z" fill="currentColor"/></svg>משחק מהיר</a><a href="#adv" data-trailer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5 15 12l-5 2.5z" fill="currentColor"/></svg>הטריילר</a></div>
    <div class="rcards"><div class="rcard"><span>דירוג משחקים</span><b>${saved.gh.length?rTxt(saved.gr):'—'}</b><em>${saved.gh.length?saved.gh.length+' משחקים מדורגים':'שחקו כדי לקבל דירוג'}</em></div><div class="rcard"><span>דירוג חידות</span><b>${saved.ph.length?rTxt(saved.pr):'—'}</b><em>${saved.ph.length?saved.ph.length+' חידות מדורגות':'פתרו כדי לקבל דירוג'}</em></div><div class="rcard"><span>כוכבים</span><b>★ ${n}</b><em>דרגה: ${rk[1]}</em></div></div></div>
   <a class="heroboard" href="#course" aria-label="לקורס"><span class="hcap" id="hcap">מט הסנדלרים</span><div class="board" id="bHero"></div>${cg('pawn','heroguy g1')}${cg('knight','heroguy g2')}</a>
  </div>
@@ -4488,8 +4532,21 @@ async function startExtra(id){const L=LESSONS.find(l=>l.id===id);if(!L)return;
  if(!XL[id]){AC.course=null;AC.lock='x:'+id;if(location.hash!=='#acad')location.hash='#acad';else renderAcad();return}
  SCRIPTS['x-'+id]=XL[id];LS.id='x-'+id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
  $('#lsTitle').textContent=`תרגילים למתקדמים: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
+const INTRO={p:{src:'intro-pawn.mp4',poster:'intro-pawn.jpg',t:'פיפי החייל מציג את עצמו'}};
 function startLesson(id){siteBump('lesson');const L=LESSONS.find(l=>l.id===id);LS.id=id;LS.k=L.k;LS.i=0;$('#lsChar').innerHTML=chSym(LS.k);
- $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';lsStep()}
+ $('#lsTitle').textContent=`שיעור: ${L.t}`;pickVoice();location.hash='#lesson';
+ const iv=INTRO[id],vb=$('#lsVid');vb.hidden=!iv;
+ if(iv){saved.intro=saved.intro||{};vb.onclick=()=>vidModal(iv.src,iv.poster,iv.t,null,'חזרה לשיעור');if(!saved.intro[id]){saved.intro[id]=1;save();vidModal(iv.src,iv.poster,iv.t,()=>lsStep(),'להתחיל את השיעור');return}}
+ lsStep()}
+function vidModal(src,poster,title,done,okTxt){try{hushNow()}catch(e){}const back=document.activeElement;
+ const m=document.createElement('div');m.className='vidov';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',title);
+ m.innerHTML=`<div class="vidbox"><video src="${src}" poster="${poster}" controls autoplay playsinline ${saved.sound?'':'muted'}></video><div class="vidbar"><b>${esc(title)}</b><button class="btn go" type="button" data-v="ok">${esc(okTxt||'סגירה')}</button></div></div>`;
+ document.body.appendChild(m);const v=m.querySelector('video');
+ const close=()=>{try{v.pause()}catch(e){}m.remove();document.removeEventListener('keydown',key);if(done)done();else if(back&&back.focus)try{back.focus()}catch(e){}};
+ const key=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',key);
+ m.onclick=e=>{if(e.target===m||e.target.closest('[data-v]'))close()};v.onended=()=>{const b=m.querySelector('[data-v]');if(b)b.focus()};
+ setTimeout(()=>{const b=m.querySelector('[data-v]');if(b)b.focus()},50)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-trailer]');if(t){e.preventDefault();vidModal('adv-trailer.mp4','adv-trailer.jpg','המסע לטירה: הטריילר',null,'סגירה')}});
 $('#lsNext').onclick=()=>{if(LS.i>=SCRIPTS[LS.id].length-1){try{speechSynthesis.cancel()}catch(e){}voiceStop();location.hash='#course';return}LS.i++;lsStep()};
 $('#lsAgain').onclick=()=>{if(!narrOn())toggleVoice();const st=SCRIPTS[LS.id]&&SCRIPTS[LS.id][LS.i];if(st)speak($('#lsBubble').textContent||st.say,$('#lsChar').dataset.mood,$('#lsBubble').textContent===st.say?st.v:null)};
 function acardHtml(co){const pr=acadProg(co.id),n=co.chs.length,d=pr.done.length,free=PREM.state!=='active'&&FREE.has(co.id),open=PREM.state==='active'||free;
@@ -4753,6 +4810,7 @@ function renderAdvMap(){
  $('#advWName').textContent=W.name;$('#advWSub').textContent=`המסע לטירת המלך · עולם ${AD.wi+1}`;
  $('#advStars').textContent=`${worldStars(W)} / ${Ls.length*3}`;
  $('#advCrown').innerHTML=Array.from({length:6},(_,i)=>`<span class="${i<saved.adv.crown?'got':''}"></span>`).join('');
+ {let rb=document.getElementById('advFinRe');if(saved.adv.champ||saved.adv.crown>=6){if(!rb){rb=document.createElement('button');rb.id='advFinRe';rb.type='button';rb.className='apill finre';rb.textContent='👑 אלופי המסע · לצפות שוב בסיום';rb.onclick=()=>advFinale(null);$('#advCrown').closest('.apills').appendChild(rb)}}else if(rb)rb.remove()}
  {const im=ADV_IMG[W.id]||'adv-w1';const mw=$('#advMapW');if(!mw.src.endsWith(im+'.jpg'))mw.src=im+'.jpg';$('#advMapTSrc').srcset=im+'-tall.jpg';$('#advMap').dataset.w=ADV_IMG[W.id]?'':W.id}
  ADV_PADS=ADV_PADSW[W.id]||ADV_PADS1;
  const POS=[];{let k=0;Ls.forEach((L,i)=>{if(/-n\d/.test(L.id)&&k>0&&k<ADV_PADS.length){const a=ADV_PADS[k-1],c=ADV_PADS[k];POS.push([a.map((v,j)=>(v+c[j])/2),1])}else{POS.push([ADV_PADS[Math.min(k,ADV_PADS.length-1)],0]);k++}})}
@@ -4954,9 +5012,11 @@ function advFinish(win){if(win&&window.siteBump)siteBump('adv');AD.over=true;AD.
  if(n>prev)saved.adv.s[L.id]=n;
  const wi=ADV.indexOf(W);
  if(L.boss&&saved.adv.crown<wi+1)saved.adv.crown=wi+1;
+ const fin=L.boss&&wi===ADV.length-1;if(fin&&!saved.adv.champ)saved.adv.champ=new Date().toISOString().slice(0,10);
  save();stars();beep(SND.fan);setTimeout(()=>chord([523,659,784,1047],.9),620);AD.walk={wi,from:AD.i};
  AD.lastWho=whoOf(L);
  advSay(L.boss?(L.win||'ניצחנו את הבוס! קיבלנו עוד חלק מהכתר!'):(n===3?'מושלם! שלושה כוכבים!':'כל הכבוד! אפשר לנסות שוב בשביל עוד כוכבים.'),'win');
+ if(fin){advFinale(()=>advResult(true,n,prev));return}
  advResult(true,n,prev)}
 function advResult(win,n,prev0=0){const L=AD.L,W=AD.W,wi=ADV.indexOf(W),o=$('#advOver');
  const next=W.levels[AD.i+1]?[wi,AD.i+1]:ADV[wi+1]&&L.boss&&win?[wi+1,0]:null;
@@ -4989,6 +5049,44 @@ $('#advHintBtn').onclick=advHint;
 $('#advFull').onclick=()=>{const g=$('#advGame');try{if(document.fullscreenElement)document.exitFullscreen();else g.requestFullscreen()}catch(e){}};
 $('#advRestart').onclick=()=>{if(AD.L)advStart(ADV.indexOf(AD.W),AD.i)};
 window.__adv={AD,ADV,aMoves,aApply,aTerm,aBest,whiteBest,aWinMove,aExact,collectSolve,advStart,advTap,saved,wTargets,bAttacks,chessBoard,aBoard,aIdx,aSq};
+/* ---------- grand finale: the crown returns to the king (after the last boss) ---------- */
+var FIN_COL=['#f59e0b','#3b82f6','#22c55e','#a16207','#ec4899','#ef4444'];
+function finCrownSvg(){const parts=[[0,'M10 150 L10 70 L35 100 L52 150 Z'],[1,'M52 150 L35 100 L60 40 L88 95 L92 150 Z'],[2,'M92 150 L88 95 L120 8 L150 90 L150 150 Z'],[3,'M150 150 L150 90 L180 8 L212 95 L208 150 Z'],[4,'M208 150 L212 95 L240 40 L265 100 L248 150 Z'],[5,'M248 150 L265 100 L290 70 L290 150 Z']];
+ const gem=[[30,128],[66,118],[120,112],[180,112],[234,118],[270,128]];
+ return `<svg class="fincrown" viewBox="0 0 300 175" aria-hidden="true"><defs><linearGradient id="fing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>${parts.map(([i,d])=>`<g class="finp" style="--i:${i};--fx:${[-260,-200,-90,90,200,260][i]}px;--fy:${[-160,180,-220,220,-170,170][i]}px"><path d="${d}" fill="url(#fing)" stroke="#7c4a03" stroke-width="3" stroke-linejoin="round"/><circle cx="${gem[i][0]}" cy="${gem[i][1]}" r="9" fill="${FIN_COL[i]}" stroke="#fff" stroke-width="3"/></g>`).join('')}<rect class="finband" x="10" y="148" width="280" height="22" rx="6" fill="url(#fing)" stroke="#7c4a03" stroke-width="3"/></svg>`}
+function advFinale(done){const old=document.getElementById('advFin');if(old)old.remove();
+ const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const name=(typeof me!=='undefined'&&me&&me.display_name)||saved.name||'';
+ const friends=['pawn','rook','bishop','knight','queen'];
+ const f=document.createElement('div');f.id='advFin';f.className='advfin'+(rm?' still':'');f.setAttribute('role','dialog');f.setAttribute('aria-modal','true');f.setAttribute('aria-label','סיום המסע');
+ f.innerHTML=`<canvas class="fw" aria-hidden="true"></canvas><canvas class="fw fw2" aria-hidden="true"></canvas>
+  <button class="finskip" type="button">דלג ›</button>
+  <div class="finstage"><div class="fincap">הכתר מתאחד…</div>${finCrownSvg()}<div class="finflash"></div>
+   <div class="finrow"><div class="fing r">${['pawn','rook','bishop'].map((w,i)=>`<div class="finf" style="--k:${i}">${figHtml(w)}</div>`).join('')}</div><div class="finking">${figHtml('king')}</div><div class="fing l">${['queen','knight'].map((w,i)=>`<div class="finf" style="--k:${i+3}">${figHtml(w)}</div>`).join('')}</div></div>
+   <div class="fintxt"><h2>אלופי המסע!</h2><p>${name?esc(name)+', ':''}החזרתם למלך עוזי את הכתר. עברתם את כל 6 העולמות!</p>
+   <div class="abtns"><button class="abtn go" data-f="cert">תעודת אלוף</button><button class="abtn" data-f="ok">המשך</button></div></div></div>`;
+ document.body.appendChild(f);const t=[];const at=(ms,fn)=>t.push(setTimeout(fn,rm?0:ms));
+ for(let i=0;i<6;i++)at(900+i*480,()=>beep([[784+i*110,.07],[1175+i*110,.12]]));
+ at(3900,()=>{f.querySelector('.fincap').textContent='הכתר שלם!';chord([523,659,784],.6)});
+ at(6000,()=>{beep(SND.fan);setTimeout(()=>chord([523,659,784,1047],1.2),650);fireworks(f.querySelector('canvas.fw'));setTimeout(()=>fireworks(f.querySelector('canvas.fw2')),2200);
+   try{if(typeof srSay==='function')srSay('אלופי המסע! החזרתם למלך עוזי את הכתר.')}catch(e){}
+   try{if(AD.L)advSay('תודה, אלופים! החזרתם לי את הכתר. אתם אלופי המסע!','win')}catch(e){}});
+ at(7300,()=>{const b=f.querySelector('.abtn');if(b)b.focus()});
+ const close=()=>{t.forEach(clearTimeout);f.remove();if(done)done()};
+ f.querySelector('.finskip').onclick=()=>{t.forEach(clearTimeout);f.classList.add('still');const b=f.querySelector('.abtn');if(b)b.focus()};
+ f.onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='cert')advCert(name);else close()};
+ f.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+function advCert(name0){let name=name0;if(!name){name=prompt('איזה שם לכתוב על התעודה?','')||'';}
+ const tot=ADV.reduce((s,W)=>s+worldStars(W),0),max=ADV.reduce((s,W)=>s+W.levels.length*3,0);
+ const d=new Date(saved.adv.champ||Date.now()).toLocaleDateString('he-IL');
+ const ov=document.createElement('div');ov.className='certov';
+ ov.innerHTML=`<div class="cardsbar"><b>תעודת אלוף</b><button class="btn go" data-c="p">הדפסה</button><button class="btn" data-c="x">סגירה</button></div>
+ <div class="cert"><div class="certin"><div class="certk">${figHtml('king')}</div><small>טל־שחמט · המסע לטירה</small><h1>תעודת אלוף</h1><p>התעודה ניתנת ל</p><div class="certn">${esc(name||'אלוף המסע')}</div>
+ <p>שעבר/ה את כל 6 העולמות של המסע לטירה<br>והחזיר/ה למלך עוזי את הכתר!</p><div class="certs">${tot} מתוך ${max} כוכבים</div><div class="certd">${d}</div></div></div>`;
+ const pg=document.createElement('style');pg.textContent='@media print{@page{size:A4 landscape;margin:8mm}}';
+ document.body.appendChild(ov);document.head.appendChild(pg);document.body.classList.add('certon');
+ const close=()=>{ov.remove();pg.remove();document.body.classList.remove('certon')};
+ ov.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='p')print();else close()}}
 
 /* ---------- routing ---------- */
 /* ---------- drawing on the board: right-click a square for a ring, right-drag for an arrow ----------
@@ -5516,6 +5614,14 @@ async function renderTeach(){const box=$('#teachBox');if(!box)return;
  if(!P){box.innerHTML='<h1>אזור המדריך</h1><p>מערכי הלימוד לא נטענו. בדקו את החיבור לאינטרנט ונסו שוב.</p>';return}
  const card=p=>`<a class="tpcard" href="#plan=${p.id}">${tpFig(p.k)}<span><b>${esc(p.t)}</b><small>${esc(p.goal)}</small></span></a>`;
  box.innerHTML=`<div class="tphead"><div><h1>שלום ${esc(me.display_name||'')}!</h1><p class="small">כאן כל מה שצריך לשיעור: מערך לימוד להקרנה, תרגול באתר וחידון כיתה בסוף.</p></div><div class="row" style="margin:0"><a class="btn big" href="#hwadm">משימות ודוחות</a><a class="btn go big" href="#quizhost">פתיחת חידון כיתה</a></div></div>
+  <details class="tguide"><summary>📘 מדריך שימוש: איך עובדים עם האתר בחוג</summary><div class="tgin">
+<h3>מה יש כאן</h3><ul><li><b>מערכי לימוד</b>: שלושה מסלולים של שיעורים מוכנים להקרנה, כל אחד ל-45 דקות: פתיחה 5׳, הסבר על הלוח 10׳, שאלות לכיתה 10׳, משחק בזוגות 10׳, חידון כיתה 10׳.</li><li><b>הקבוצות שלי</b>: קוד הצטרפות ואישור ילדים שביקשו להצטרף.</li><li><b>משימות ודוחות</b>: משימה לקבוצה, מעקב מי השלים, ודוח פעילות להדפסה.</li><li><b>חידון כיתה</b>: חידון חי על המסך, שהילדים עונים בו מהמחשב או מהטלפון.</li></ul>
+<h3>איך ילדים מקבלים חשבון</h3><ol><li>שולחים לטל את רשימת השמות, למשל עמודה מאקסל.</li><li>טל פותח חשבונות לכל הקבוצה ומדפיס כרטיסי כניסה: שם משתמש וקוד לכל ילד.</li><li>בשיעור הראשון כל ילד לוחץ "כניסה" ומקליד את הפרטים מהכרטיס. מבקשים לשמור את הכרטיס בבית ולא להראות לאחרים.</li></ol>
+<h3>קוד הצטרפות לילדים שנרשמו בעצמם</h3><ol><li>תחת "הקבוצות שלי" לוחצים "פתיחה עם קוד הצטרפות".</li><li>הילד מקליד את הקוד בהרשמה או בעמוד "הפרופיל שלי", וכותב שם מלא.</li><li>הבקשה מופיעה כאן תחת "ממתינים לאישור". מאשרים רק ילדים שמזהים לפי השם המלא.</li><li>כשכולם הצטרפו לוחצים "סגירה". אם הקוד דלף, לוחצים "קוד חדש".</li></ol><p>רק אתם וטל רואים את השם המלא. שאר הילדים רואים רק כינוי.</p>
+<h3>משימה לבית</h3><p>ב"משימות ודוחות" נותנים שם ותאריך יעד, בוחרים שיעורים מהקורס ומוסיפים חידות. האתר מסמן לבד מי השלים. כדאי להסתכל על הדוח פעם בשבוע, לפני השיעור, ולעודד בכיתה את מי שהתקדם.</p>
+<h3>חידון כיתה</h3><ol><li>לוחצים "פתיחת חידון כיתה", בוחרים סט חידות ומקרינים את המסך.</li><li>הילדים נכנסים ב"לשחק" ואז "חידון כיתה", מקלידים את הקוד שעל המסך ובוחרים שם ודמות. לא צריך חשבון.</li><li>כשכולם בפנים, מתחילים.</li></ol>
+<h3>בעיות נפוצות</h3><table class="st"><tbody><tr><td>ילד שכח את הקוד</td><td>שולחים לטל את שם המשתמש. טל מייצר קוד חדש, וההתקדמות נשמרת.</td></tr><tr><td>ילד עוזב את החוג</td><td>טל מוציא אותו מהקבוצה. החשבון נשאר והוא יכול להמשיך לשחק.</td></tr><tr><td>ילד רוצה את האקדמיה</td><td>האקדמיה פתוחה למנויים. טל פותח מנוי לילד או לכל הקבוצה.</td></tr><tr><td>האתר מציג גרסה ישנה</td><td>Ctrl+Shift+R במחשב, או סגירה ופתיחה של הדפדפן בטלפון.</td></tr></tbody></table>
+<p>לכל שאלה אחרת: טל, talchess012@gmail.com.</p></div></details>
   <div id="tjBox"></div>
   <h2 class="cbh">מסלול ראשון: מכירים את הכלים · ${P.filter(p=>!p.extra&&!p.track).length} מערכים</h2><div class="tpgrid">${P.filter(p=>!p.extra&&!p.track).map(card).join('')}</div>
   <h2 class="cbh">מסלול שני: מנצחים משחקים · ${P.filter(p=>p.track==='mid').length} מערכים</h2><div class="tpgrid">${P.filter(p=>p.track==='mid').map(card).join('')}</div>
@@ -6488,6 +6594,14 @@ svg.anno .fresh .ah{animation:anPop .26s cubic-bezier(.3,1.7,.6,1) .2s both}
 .vtog:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
 .aback.avoice{font-size:20px;line-height:1}
 .aback.avoice.off{background:#fee2e2}
+.vidov{position:fixed;inset:0;z-index:9000;background:rgba(15,10,5,.82);display:grid;place-items:center;padding:14px}
+.vidbox{width:min(960px,100%);background:#1c140c;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.vidbox video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.vidbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;flex-wrap:wrap}
+.vidbtn{border:0;border-radius:99px;background:rgba(255,255,255,.85);color:#3b2a1a;font:inherit;font-weight:800;font-size:14px;padding:5px 12px;margin-inline-start:8px;cursor:pointer}
+.tguide{background:var(--card);border-radius:16px;margin:12px 0 4px;box-shadow:0 3px 0 rgba(0,0,0,.08);border:2px solid #23408e22}
+.tguide summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 16px}
+.tgin{padding:0 18px 14px;line-height:1.6}.tgin h3{margin:14px 0 4px;font-size:17px}.tgin ul,.tgin ol{margin:4px 0;padding-inline-start:22px}
 .acb{position:relative;width:var(--bsz);direction:ltr}
 #acSvg{position:absolute;inset:calc(clamp(5px,.8vw,9px) + 4px);width:calc(100% - 2*(clamp(5px,.8vw,9px) + 4px));height:auto;aspect-ratio:1;pointer-events:none;z-index:5}
 .acadv .panel{display:flex;flex-direction:column;gap:10px;max-height:calc(100svh - var(--hdr) - 40px);position:sticky;top:calc(var(--hdr) + 14px)}
