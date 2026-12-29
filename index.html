@@ -4813,7 +4813,7 @@ function clipOpen(spec){CLP.spec=spec;let o=$('#oClip');if(!o){o=document.create
  o.hidden=false;o.innerHTML=`<div class="card clipcard"><button class="cox" data-cl="x" aria-label="${clT('סגירה','Close')}">✕</button>
   <h3>🎬 ${clT('סרטון לשיתוף','A clip to share')}</h3>
   <div class="clipstage"><canvas id="clipCv" width="720" height="1280"></canvas><video id="clipVid" playsinline controls hidden></video></div>
-  <label class="clipname">${clT('השם שיופיע בסרטון','Name in the clip')}<input id="clipName" maxlength="20" value="${esc(nm)}" autocomplete="off"></label>
+  <label class="clipname">${clT('השם שיופיע בסרטון (כינוי, לא שם מלא)','Name in the clip (nickname, not full name)')}<input id="clipName" maxlength="20" value="${esc(nm)}" placeholder="${clT('כינוי, לא שם מלא','Nickname, not full name')}" autocomplete="off"></label>
   <div class="trbar" id="clipBar" hidden><i style="width:0%"></i></div>
   <div class="row" id="clipBtns"><button class="btn go" data-cl="go">${clT('צרו סרטון','Make the clip')}</button></div>
   <p class="small" id="clipMsg">${clT('הסרטון נוצר במכשיר שלכם, ולא נשמר אצלנו. שולחים אותו רק אם רוצים.','The clip is made on your device and is not saved by us. You only send it if you want to.')}</p></div>`;
@@ -5789,7 +5789,7 @@ async function renderCoach(){
  const creds=newCreds.length?`<div class="say ok" style="display:block"><b>פרטי כניסה חדשים — העבירו לילדים:</b><table class="st"><thead><tr><th>שם</th><th>שם משתמש</th><th>קוד</th></tr></thead><tbody>${newCreds.map(c=>`<tr><td>${esc(c.display_name)}${c.role==='instructor'?' <span class="rtag">מדריך</span>':''}</td><td class="n">${esc(c.username)}</td><td class="n">${esc(c.code)}</td></tr>`).join('')}</tbody></table><div class="row"><button class="btn go" id="prC">🖨 הדפסת כרטיסי כניסה</button><button class="btn" id="cpC">העתקה</button><button class="btn" id="clC">סגירה</button></div></div>`:'';
  box.innerHTML=`<h1>אזור המאמן</h1><p class="small">כאן יוצרים חוגים, מוסיפים ילדים ורואים את ההתקדמות שלהם. ילדים נכנסים עם שם משתמש וקוד בלבד — בלי מייל.</p>${creds}
   <div id="presAdm" class="presbox"></div>
-  <div class="row"><input class="inp" id="clubName" placeholder="שם חוג חדש, למשל: שז״ר הרצליה — שחמט ד׳" maxlength="60"><button class="btn go" id="addClub">יצירת חוג</button></div>
+  <div class="row"><input class="inp" id="clubName" placeholder="שם חוג חדש, למשל: הנסיכים — יום שלישי (עדיף בלי שם בית הספר)" maxlength="60"><button class="btn go" id="addClub">יצירת חוג</button></div>
   ${(clubs||[]).map(c=>{const ks=(kids||[]).filter(k=>k.club_id===c.id).sort((a,b)=>((P[b.id]||{}).game_rating||0)-((P[a.id]||{}).game_rating||0));return `<h2 style="font-size:22px;color:var(--ink);margin-top:28px">${esc(c.name)} · ${ks.length} ילדים</h2>
    <div class="row addkids"><textarea class="inp" data-kn="${c.id}" rows="2" placeholder="שמות התלמידים: שם אחד בכל שורה, או מופרדים בפסיק. אפשר להדביק עמודה (או שתי עמודות: שם פרטי ושם משפחה) מאקסל. עד 100 בכל פעם." maxlength="4000"></textarea><select class="inp kr" data-kr="${c.id}" aria-label="סוג המשתמש"><option value="kid">תלמידים</option><option value="instructor">מדריך</option></select><button class="btn go" data-add="${c.id}">הוספה</button></div>
    <div class="clubtools">
