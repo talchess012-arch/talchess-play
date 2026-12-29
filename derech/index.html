@@ -36,6 +36,7 @@ body.cut .hud,body.cut .goal,body.cut .prompt,body.cut .joy{display:none!importa
 body.cut .cutcap{display:block}
 </style>
 <div class="load" id="load"><h1>הדרך ל-אמן</h1><i><u id="loadBar"></u></i><small id="loadTxt">טוענים את העיר…</small></div>
+<script>setTimeout(()=>{const t=document.getElementById("loadTxt");if(t&&document.getElementById("load"))t.textContent="עוד רגע… בפעם הראשונה הטעינה לוקחת קצת יותר זמן."},7000)</script>
 <div class="fade" id="fade"></div>
 <style>.bbub{position:fixed;z-index:34;transform:translate(-50%,-100%);background:#fff;color:#1d1712;border-radius:18px;padding:12px 16px;font-weight:500;max-width:min(360px,80vw);box-shadow:0 12px 30px rgba(0,0,0,.35);display:none;animation:bpop .35s ease-out}
 .bbub::after{content:'';position:absolute;bottom:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
@@ -783,11 +784,12 @@ const ASSET={chars:{},clips:{},props:{},ok:false};const K3=.9;
 async function loadAssets(onp){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error('no loader');
  const L=new THREE.GLTFLoader(),ld=u=>new Promise((res,rej)=>L.load(u,res,undefined,rej));
- const names=['Knight','Rogue','Rogue_Hooded','Mage','Barbarian'],props=['chair_A','table_round_A'];let done=0;const tot=names.length+props.length+1,tick=()=>onp(++done/tot);
+ const names=['Knight','Rogue','Rogue_Hooded','Mage','Barbarian'],props=['chair_A','table_round_A'];let done=0;const tot=names.length+props.length+1+24,tick=()=>onp(Math.min(1,++done/tot));PAPER.tick=tick;
+ const paperP=loadPaper().catch(e=>console.warn('paper',e));// paper characters load alongside the models
  const an=await ld('chars/anims.glb');an.animations.forEach(c=>ASSET.clips[c.name]=c);tick();
  await Promise.all(names.map(n=>ld('chars/'+n+'.glb').then(g=>{ASSET.chars[n]=g.scene;tick()})));
  await Promise.all(props.map(n=>ld('props/'+n+'.glb').then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});ASSET.props[n]=g.scene;tick()})));
- ASSET.ok=true;try{await loadPaper()}catch(e){console.warn('paper',e)}}
+ ASSET.ok=true;await paperP}
 function kk(type,hide,scale){const m=THREE.SkeletonUtils.clone(ASSET.chars[type]);const re=hide?new RegExp(hide):null;
  m.traverse(o=>{if(re&&re.test(o.name))o.visible=false;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}if(o.isBone&&o.name==='head')m.userData.headBone=o});
  const mx=new THREE.AnimationMixer(m),acts={};
@@ -800,7 +802,7 @@ const NPCS=[];
 const PDIM={"lior": {"sa": 0.5217391304347826, "ia": 0.546583850931677, "r": 0.9990118577075099},"noga": {"sa": 0.38509316770186336, "ia": 0.44254658385093165, "r": 0.97918637653737},"sami": {"sa": 0.43478260869565216, "ia": 0.5341614906832298, "r": 0.97856477166822},"yael": {"sa": 0.4192546583850932, "ia": 0.4937888198757764, "r": 0.9878163074039362},"maya": {"sa": 0.39751552795031053, "ia": 0.4301242236024845, "r": 0.9766397124887691},"adler": {"sa": 0.4937888198757764, "ia": 0.4922360248447205, "r": 1.0045871559633028},"ziv": {"sa": 0.48757763975155277, "ia": 0.5, "r": 0.9779693486590039},"daniel": {"sa": 0.5357142857142857, "ia": 0.5031055900621118, "r": 1.0046816479400749},"rina": {"sa": 0.4192546583850932, "ia": 0.44254658385093165, "r": 1.0}, "noa": {"sa": 0.40993788819875776, "ia": 0.41965678627145087, "r": 0.9964664310954063}, "shimon": {"sa": 0.4254658385093168, "ia": 0.5147744945567652, "r": 0.9990842490842491}, "avi": {"sa": 0.36801242236024845, "ia": 0.4744408945686901, "r": 0.9724689165186501}, "yossi": {"sa": 0.4891304347826087, "ia": 0.5292259083728278, "r": 0.9841549295774648}, "miki": {"sa": 0.5434782608695652, "ia": 0.6182108626198083, "r": 0.9722719141323792}, "dana": {"sa": 0.4937888198757764, "ia": 0.5101404056162246, "r": 0.9964317573595004}, "green": {"sa": 0.4440993788819876, "ia": 0.45754716981132076, "r": 0.9875555555555555}, "me": {"sa": 0.5031055900621118, "ia": 0.5279503105590062, "r": 1.0}, "meback": {"a": 0.5077639751552795, "n": 4}, "roza": {"sa": 0.35403726708074534, "ia": 0.4363354037267081, "r": 0.9790209790209791}, "kobi": {"sa": 0.38664596273291924, "ia": 0.4254658385093168, "r": 1.0135135135135136}, "dvora": {"sa": 0.40683229813664595, "ia": 0.43167701863354035, "r": 0.9801553062985332}, "avner": {"sa": 0.4813664596273292, "ia": 0.5031055900621118, "r": 1.0}, "tamar": {"sa": 0.46273291925465837, "ia": 0.4254658385093168, "r": 0.9937050359712231}, "beni": {"sa": 0.43478260869565216, "ia": 0.5481366459627329, "r": 0.9606299212598425}, "miriam": {"sa": 0.4472049689440994, "ia": 0.484472049689441, "r": 0.9962825278810409}, "uri": {"sa": 0.4254658385093168, "ia": 0.48757763975155277, "r": 0.9842243645924628}};
 const PH={lior:1.85,noga:1.95,sami:2.1,yael:1.95,maya:2.0,adler:2.05,ziv:2.1,daniel:2.1,dana:1.8,miki:1.8,noa:1.95,me:1.8,avi:2.1,shimon:2.1,yossi:2.1,rina:2.05,green:2.15,uri:1.85,miriam:2.0,beni:2.1,tamar:1.75,avner:2.15,dvora:1.95,kobi:2.1,roza:2.05};
 const PAPER={ok:false,tex:{}};
-async function loadPaper(){const TL=new THREE.TextureLoader(),ld=n=>new Promise((res,rej)=>TL.load('art/'+n+((n==='w_me_stand'||n.startsWith('me_back'))?OUT():'')+'.webp',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PAPER.tex[n]=t;res()},undefined,rej));
+async function loadPaper(){const TL=new THREE.TextureLoader(),ld=n=>new Promise((res,rej)=>TL.load('art/'+n+((n==='w_me_stand'||n.startsWith('me_back'))?OUT():'')+'.webp',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=4;PAPER.tex[n]=t;PAPER.tick&&PAPER.tick();res()},undefined,rej));
  const L=[];Object.keys(PH).filter(k=>k==='me'||NPC.some(o=>o.id===k)).forEach(k=>{L.push(ld('w_'+k+'_stand'));if(k!=='me')L.push(ld('w_'+k+'_sit'))});for(let i=0;i<PDIM.meback.n;i++)L.push(ld('me_back'+i));
  await Promise.all(L);PAPER.ok=true}
 const _pv=new THREE.Vector3();
@@ -1541,7 +1543,7 @@ function cloudInit(){if(PROTO||!window.supabase)return Promise.resolve(false);
   const {data:row}=await CLOUD.sb.from('derech_progress').select('data,updated_at').eq('user_id',u.id).maybeSingle();CLOUD.ok=true;
   const cd=row&&row.data,ct=cd&&cd.t||0,lt=S.t||0;
   // the account has newer progress (another device): take it and reload once
-  if(cd&&ct>lt+1000&&!sessionStorage.getItem('derechPulled')){sessionStorage.setItem('derechPulled','1');localStorage.setItem('chessCareer3',JSON.stringify(cd));location.reload();return 'reload'}
+  if(cd&&ct>lt+1000&&!CLOUD.late&&!sessionStorage.getItem('derechPulled')){sessionStorage.setItem('derechPulled','1');localStorage.setItem('chessCareer3',JSON.stringify(cd));location.reload();return 'reload'}
   if(!cd||lt>ct)await cloudPushNow();
   // prizes won before signing in (or on another device) open now
   for(const [c,b] of [['port','green'],['stone','roza'],['lights','daniel']])if(S.done&&S.done[b])try{await CLOUD.sb.rpc('derech_claim',{p_city:c})}catch(e){}
@@ -1557,8 +1559,8 @@ function track(kind,npc,val){if(PROTO)return;try{if(kind==='start'&&CLOUD.sb)CLO
 async function claimPrize(){if(!CLOUD.ok||!CLOUD.user)return null;await cloudPushNow();
  try{const {data,error}=await CLOUD.sb.rpc('derech_claim',{p_city:CITY});if(error)throw error;return data}catch(e){console.warn('claim',e);return null}}
 /* ================= boot ================= */
-async function boot(){const bar=$('loadBar');if(!PROTO){const sb=$('siteB');sb.hidden=false;sb.style.display='inline-flex'}const cl=await cloudInit();if(cl==='reload')return;try{await loadAssets(p=>bar.style.width=Math.round(p*100)+'%')}catch(e){console.warn('assets',e)}
- $('load').remove();swapPlayer();placeNPCs();resize();hud();{const bk=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));cam.position.copy(me.position).addScaledVector(bk,5.2).add(new THREE.Vector3(0,2.9,0));cam.lookAt(me.position.clone().addScaledVector(bk,-3).add(new THREE.Vector3(0,1.5,0)))}requestAnimationFrame(frame);
+async function boot(){const bar=$('loadBar');if(!PROTO){const sb=$('siteB');sb.hidden=false;sb.style.display='inline-flex'}bar.style.width='4%';const clP=Promise.race([cloudInit(),new Promise(r=>setTimeout(()=>{CLOUD.late=true;r('timeout')},6000))]);try{await loadAssets(p=>bar.style.width=Math.max(4,Math.round(p*100))+'%')}catch(e){console.warn('assets',e)}
+ const cl=await clP;if(cl==='reload')return;$('load').remove();swapPlayer();placeNPCs();resize();hud();{const bk=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));cam.position.copy(me.position).addScaledVector(bk,5.2).add(new THREE.Vector3(0,2.9,0));cam.lookAt(me.position.clone().addScaledVector(bk,-3).add(new THREE.Vector3(0,1.5,0)))}requestAnimationFrame(frame);
  if(CITY==='lights'&&!S.seenLights){open(`<h2>ברוכים הבאים לעיר האורות</h2><p>טיילת הלילה של העיר הגדולה: גורדי שחקים, גלגל ענק, פלנטריום ודוכני פופקורן. כאן משחקים מהר, 3+0 ו-5+0, ויש גם קרב בולט אחד של דקה. השחקנים בדירוג 1100 עד 1400.</p><div class="list"><div class="li"><div><b>המסלול</b><small>שלושה ניצחונות מביאים את מאיה, כתבת חדשות הלילה. בסוף מחכה דניאל "הברק".</small></div></div><div class="li"><div><b>הפרס</b><small>סט כלי העץ של עיר האורות פותח באתר ${CITY_PRIZE}.</small></div></div><div class="li"><div><b>חזרה</b><small>רציף המעבורת בקצה המערבי, לעיר האבן ולעיר הנמל.</small></div></div></div><div class="row"><button class="go" id="goB">יוצאים לדרך</button></div>`);$('goB').onclick=()=>{S.seenLights=1;save();close()}}
  else if(CITY==='stone'&&!S.seenStone){open(`<h2>ברוכים הבאים לעיר האבן</h2><p>עיירה עתיקה על הגבעה: שוק, סדנאות, מזרקה ומגדל שעון. כאן משחקים בליץ, 5+0 ו-3+0, והשחקנים חזקים יותר.</p><div class="list"><div class="li"><div><b>המסלול</b><small>שלושה ניצחונות מביאים את השליח הראשון. בסוף מחכה רוזה, מלכת הבליץ.</small></div></div><div class="li"><div><b>הפרס</b><small>סט כלי העץ של עיר האבן פותח באתר ${CITY_PRIZE}.</small></div></div><div class="li"><div><b>חזרה</b><small>השער בקצה המזרחי של הכיכר מוביל חזרה לעיר הנמל.</small></div></div></div><div class="row"><button class="go" id="goB">יוצאים לדרך</button></div>`);$('goB').onclick=()=>{S.seenStone=1;save();close()}}
  else if(!S.seen){open(`<h2>ברוכים הבאים לעיר הנמל</h2><p>הטיילת מלאה בשחקני שחמט: במרפסת המועדון, ליד הפנס, בבית הקפה ובקצה המזח. ניגשים, מתיישבים ומשחקים.</p>
