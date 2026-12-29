@@ -300,21 +300,22 @@ const PROTO=false,SF_PATH='../stockfish-19-lite-single.js',SITE_URL='https://pla
 const CITY=(()=>{try{return JSON.parse(localStorage.getItem('chessCareer3')||'{}').city||'port'}catch(e){return 'port'}})();
 const CITYN={port:'עיר הנמל',stone:'עיר האבן',lights:'עיר האורות'}[CITY]||'עיר הנמל';if(CITY!=='port')document.body.classList.add(CITY);
 const LEARN=PROTO?'https://play.talchess.co.il/#learn':'../#learn';
+const gx=(t,o)=>t.replace(/\{([^|}]*)\|([^}]*)\}/g,(_,m,f)=>o&&o.g==='f'?f:m);
 const RANKS=[[0,'מתחיל'],[650,'חובב'],[850,'שחקן מועדון'],[1100,'מומחה העיר'],[1400,'שחקן מדורג'],[1700,'שחקן מתקדם'],[2000,'מועמד לאמן'],[2290,'אמן']];
 const TC={'10+5':{b:600,i:5,m:1.3,n:'רפיד'},'10+0':{b:600,i:0,m:1.2,n:'רפיד'},'5+0':{b:300,i:0,m:1.1,n:'בליץ'},'3+0':{b:180,i:0,m:1.0,n:'בליץ'},'1+0':{b:60,i:0,m:.9,n:'בולט'}};
 const K=16,DAYCAP=150,HEARTS=3,REGEN_H=4;
 const SET=['p','n','b','r','q','k'],SETN={p:'חייל',n:'פרש',b:'רץ',r:'צריח',q:'מלכה',k:'מלך'};
 /* look: skin, hair style, hair colour, shirt, pants, extra */
 const NPC_PORT=[
- {id:'dana',name:'דנה',title:'בת המועדון',r:463,tc:'10+0',pos:[-21,4.2],face:Math.PI/2,look:['#f1c7a3','pony','#6b3b1f','#4cc38a','#2f3e5a',''],kind:'kind',quote:'אני רק שנה במועדון, אבל אל תזלזל.'},
+ {id:'dana',g:'f',name:'דנה',title:'בת המועדון',r:463,tc:'10+0',pos:[-21,4.2],face:Math.PI/2,look:['#f1c7a3','pony','#6b3b1f','#4cc38a','#2f3e5a',''],kind:'kind',quote:'אני רק שנה במועדון, אבל אל תזלזל.'},
  {id:'miki',name:'מיקי',title:'ילד הקורקינט',r:518,tc:'10+0',pos:[-31,-9],face:0,look:['#e8b48c','short','#1c1209','#e7a43c','#2f3e5a',''],kind:'kind',quote:'רק משחק אחד, ואז אני חוזר לקורקינט!'},
  {id:'yossi',name:'יוסי הדייג',title:'אמצע המזח',r:576,tc:'10+0',pos:[28.5,-18.5],face:Math.PI/2,look:['#d9a27a','cap','#3a2a1a','#3d6fb6','#3b4a3a','beard'],kind:'old',quote:'בין דג לדג, משחק אחד.'},
  {id:'avi',name:'אבי המלצר',title:'קפה המזח',r:631,tc:'10+5',pos:[18.5,5],face:Math.PI,look:['#e5b48f','short','#1c1c1c','#fff4dc','#222','bow'],kind:'kind',quote:'עוד קפה? עוד משחק.'},
  {id:'shimon',name:'שמעון',title:'הספסל ליד הפנס',r:689,tc:'10+0',pos:[1.5,-6.6],face:0,look:['#c99470','bald','#777','#e7a43c','#4a3b2a','mustache'],kind:'trash',quote:'אתגר של עשרים מטבעות. מעז?',stake:20,herald:1,
   intro:['רגע, רגע. אתה זה שניצח את כולם על הטיילת?','אני מכיר את האלוף של העיר. ארבעים שנה אנחנו משחקים. רוצה להגיע אליו? קודם תעבור אותי.'],clue:'שמו של האלוף: מר גרינברג. הוא לא משחק עם סתם מישהו. התלמידה שלו תבחן אותך קודם.'},
- {id:'noa',name:'נועה',title:'התלמידה של האלוף',r:724,tc:'10+5',pos:[-15,4.2],face:-Math.PI/2,look:['#f3d2b5','long','#2a1a12','#c8553d','#2a2a33','glasses'],kind:'smart',quote:'קראתי ספר פתיחות שלם השבוע.',herald:2,
+ {id:'noa',g:'f',name:'נועה',title:'התלמידה של האלוף',r:724,tc:'10+5',pos:[-15,4.2],face:-Math.PI/2,look:['#f3d2b5','long','#2a1a12','#c8553d','#2a2a33','glasses'],kind:'smart',quote:'קראתי ספר פתיחות שלם השבוע.',herald:2,
   intro:['שמעתי שניצחת את שמעון. מרשים.','אני התלמידה של מר גרינברג. אם תנצח אותי, אגלה לך איזו פתיחה הוא אוהב.'],clue:'מר גרינברג אוהב את המשחק האיטלקי. ורק רינה, שומרת המגדלור, יודעת מתי הוא מגיע.'},
- {id:'rina',name:'רינה',title:'שומרת המגדלור',r:761,tc:'10+0',pos:[28.6,-22.4],face:Math.PI/2,look:['#efc6a0','grey','#c9c9c9','#2f7f86','#2a2a33',''],kind:'smart',quote:'כל ערב אני מדליקה את האור. וכל ערב הוא משחק שם.',herald:3,
+ {id:'rina',g:'f',name:'רינה',title:'שומרת המגדלור',r:761,tc:'10+0',pos:[28.6,-22.4],face:Math.PI/2,look:['#efc6a0','grey','#c9c9c9','#2f7f86','#2a2a33',''],kind:'smart',quote:'כל ערב אני מדליקה את האור. וכל ערב הוא משחק שם.',herald:3,
   intro:['אז אתה זה שכולם מדברים עליו.','אני שומרת המגדלור. מר גרינברג משחק רק שם, ויש לי את המפתח. נצח אותי, והוא יחכה לך.'],clue:'קיבלת את מפתח המגדלור. כשתצבור מספיק כוכבים, האלוף יופיע.'},
  {id:'green',name:'מר גרינברג',title:'אלוף עיר הנמל',r:797,tc:'10+5',pos:[30,-31],face:0,boss:1,look:['#efc6a0','grey','#dcdcdc','#5a2a6a','#2a2a33','glasses'],kind:'old',quote:'ארבעים שנה אני יושב ליד הלוח הזה.',
   intro:['אז אתה זה שמנצח את כולם בעיר שלי?','שמעון, נועה, רינה… כולם נפלו. ארבעים שנה אני האלוף של עיר הנמל. בוא נראה מה אתה שווה.'],again:['חזרת? יפה. רואה שהשתפרת.','הפעם לא אוותר לך. שב.']}
@@ -323,26 +324,26 @@ const PATH_PORT=[{id:'shimon',need:{wins:3}},{id:'noa',need:{stars:6,after:'shim
 const CITY_PRIZE_PORT='שני משחקים מנותחים: משחק האופרה של מורפי והמשחק האלמותי';
 const NPC_STONE=[
  {id:'uri',name:'אורי',title:'שוליית השען',r:812,tc:'5+0',pos:[-30,-9],face:0,look:['#f1c7a3','short','#7a4a24','#8a5a34','#5a3b20',''],kind:'kind',quote:'כל שנייה חשובה. גם בשחמט.'},
- {id:'miriam',name:'מרים',title:'דוכן התבלינים',r:857,tc:'5+0',pos:[-15,6],face:-Math.PI/2,look:['#d9a27a','long','#2a1a12','#e9d3b0','#7a4a2a',''],kind:'kind',quote:'קצת כמון, קצת שחמט. בוא תטעם.'},
+ {id:'miriam',g:'f',name:'מרים',title:'דוכן התבלינים',r:857,tc:'5+0',pos:[-15,6],face:-Math.PI/2,look:['#d9a27a','long','#2a1a12','#e9d3b0','#7a4a2a',''],kind:'kind',quote:'קצת כמון, קצת שחמט. בוא תטעם.'},
  {id:'beni',name:'בני הנגר',title:'הסדנה בסמטה',r:903,tc:'3+0',pos:[6,-10],face:0,look:['#e5b48f','grey','#888','#3a3a3a','#3a3a3a','beard'],kind:'old',quote:'את הכלים האלה גילפתי בעצמי.'},
- {id:'tamar',name:'תמר',title:'הציירת בכיכר',r:941,tc:'5+0',pos:[22,5],face:Math.PI,look:['#f3d2b5','pony','#7a4a24','#e7a43c','#3d6fb6',''],kind:'kind',quote:'אני מציירת את הלוח בזמן שאני משחקת.'},
+ {id:'tamar',g:'f',name:'תמר',title:'הציירת בכיכר',r:941,tc:'5+0',pos:[22,5],face:Math.PI,look:['#f3d2b5','pony','#7a4a24','#e7a43c','#3d6fb6',''],kind:'kind',quote:'אני מציירת את הלוח בזמן שאני משחקת.'},
  {id:'avner',name:'אבנר',title:'שומר השער',r:978,tc:'5+0',pos:[36,-3],face:-Math.PI/2,look:['#e5b48f','short','#2a1a12','#24334a','#24334a',''],kind:'trash',quote:'בלי משחק, לא עוברים את השער.',stake:25,herald:1,
   intro:['עצור! מי אתה, ומאיפה הגעת?','שמעתי שניצחת את כל השוק. אני שומר השער של עיר האבן, ואת המפתחות לעיר העליונה אני לא נותן סתם. בוא נשחק.'],clue:'האלופה של העיר היא רוזה, מלכת הבליץ. אף אחד לא ראה אותה מפספסת בשעון. דבורה הספרנית שומרת את המשחקים שלה.'},
- {id:'dvora',name:'דבורה',title:'ספרנית המגדל',r:1016,tc:'3+0',pos:[-6,7],face:Math.PI,look:['#f3d2b5','grey','#e0e0e0','#7a2a4a','#4a3b2a','glasses'],kind:'smart',quote:'כל משחק טוב מתחיל בספר.',herald:2,
+ {id:'dvora',g:'f',name:'דבורה',title:'ספרנית המגדל',r:1016,tc:'3+0',pos:[-6,7],face:Math.PI,look:['#f3d2b5','grey','#e0e0e0','#7a2a4a','#4a3b2a','glasses'],kind:'smart',quote:'כל משחק טוב מתחיל בספר.',herald:2,
   intro:['אה, השחקן מעיר הנמל. חיכיתי לך.','בספרייה שלי יש את כל המשחקים של רוזה. נצח אותי, ואגלה לך את הסוד שלה.'],clue:'רוזה משחקת מהר, אבל בסיומים היא נלחצת. מי שמחזיק מעמד עד הסוף, יכול לנצח. קובי הקוסם יודע איפה היא מסתתרת.'},
  {id:'kobi',name:'קובי',title:'הקוסם מהכיכר',r:1053,tc:'3+0',pos:[14,-4],face:Math.PI/2,look:['#efc6a0','short','#1c1209','#8b2f22','#222','mustache'],kind:'trash',quote:'שלושה כלים באוויר, ואף אחד לא נופל.',herald:3,
   intro:['הופ! תסתכל טוב, הכלי נעלם.','רוצה לפגוש את רוזה? היא אוהבת הפתעות. נצח אותי, ואראה לך את הדרך אליה.'],clue:'קיבלת את הכרטיס של הקוסם. כשתצבור מספיק כוכבים, רוזה תופיע ליד מגדל השעון.'},
- {id:'roza',name:'רוזה',title:'מלכת הבליץ',r:1094,tc:'5+0',pos:[-41,-2],face:Math.PI/2,boss:1,look:['#efc6a0','grey','#dcdcdc','#7a1f2a','#7a1f2a',''],kind:'old',quote:'חמש דקות. זה כל מה שאני צריכה.',
+ {id:'roza',g:'f',name:'רוזה',title:'מלכת הבליץ',r:1094,tc:'5+0',pos:[-41,-2],face:Math.PI/2,boss:1,look:['#efc6a0','grey','#dcdcdc','#7a1f2a','#7a1f2a',''],kind:'old',quote:'חמש דקות. זה כל מה שאני צריכה.',
   intro:['אז אתה זה שעבר את אבנר, דבורה וקובי?','בעיר הזאת משחקים מהר. אני מלכת הבליץ כבר שלושים שנה. מוכן לשעון?'],again:['חזרת? טוב. השעון כבר מתקתק.','הפעם תזיז את הידיים יותר מהר.']}
 ];
 const PATH_STONE=[{id:'avner',need:{wins:3}},{id:'dvora',need:{stars:6,after:'avner'}},{id:'kobi',need:{stars:10,after:'dvora'}},{id:'roza',need:{stars:14,after:'kobi'}}];
 const CITY_PRIZE_STONE='חבילת החידות למתקדמים';
 const NPC_LIGHTS=[
  {id:'lior',name:'ליאור',title:'הסטרימר',r:1120,tc:'1+0',pos:[-30,-9],face:0,look:['#f1c7a3','short','#7a4a24','#7a4ab6','#3d6fb6',''],kind:'trash',quote:'שלום לכל הצופים! היום אני משחק נגד… אתה!'},
- {id:'noga',name:'נגה',title:'דוכן הפופקורן',r:1160,tc:'3+0',pos:[-15,6],face:-Math.PI/2,look:['#f3d2b5','pony','#7a4a24','#e7c43c','#3d6fb6',''],kind:'kind',quote:'פופקורן ושחמט. מה צריך יותר?'},
+ {id:'noga',g:'f',name:'נגה',title:'דוכן הפופקורן',r:1160,tc:'3+0',pos:[-15,6],face:-Math.PI/2,look:['#f3d2b5','pony','#7a4a24','#e7c43c','#3d6fb6',''],kind:'kind',quote:'פופקורן ושחמט. מה צריך יותר?'},
  {id:'sami',name:'סמי',title:'נהג המונית',r:1200,tc:'5+0',pos:[6,-10],face:0,look:['#d9a27a','cap','#555','#4a6fb6','#2a2a33','mustache'],kind:'old',quote:'ארבעים שנה על הכביש. אני יודע לקרוא מהלכים.'},
- {id:'yael',name:'יעל',title:'סטודנטית למדעי המחשב',r:1240,tc:'3+0',pos:[22,5],face:Math.PI,look:['#f3d2b5','long','#2a1a12','#9a9aa0','#3d4a6a','glasses'],kind:'smart',quote:'כתבתי מנוע שחמט קטן. עכשיו תורי.'},
- {id:'maya',name:'מאיה',title:'כתבת חדשות הלילה',r:1275,tc:'5+0',pos:[36,-3],face:-Math.PI/2,look:['#efc6a0','long','#2a1a12','#2a4ab6','#1f2a4a',''],kind:'smart',quote:'כאן מאיה, בשידור חי מהטיילת.',stake:30,herald:1,
+ {id:'yael',g:'f',name:'יעל',title:'סטודנטית למדעי המחשב',r:1240,tc:'3+0',pos:[22,5],face:Math.PI,look:['#f3d2b5','long','#2a1a12','#9a9aa0','#3d4a6a','glasses'],kind:'smart',quote:'כתבתי מנוע שחמט קטן. עכשיו תורי.'},
+ {id:'maya',g:'f',name:'מאיה',title:'כתבת חדשות הלילה',r:1275,tc:'5+0',pos:[36,-3],face:-Math.PI/2,look:['#efc6a0','long','#2a1a12','#2a4ab6','#1f2a4a',''],kind:'smart',quote:'כאן מאיה, בשידור חי מהטיילת.',stake:30,herald:1,
   intro:['רגע, רגע, המצלמה פועלת. אתה השחקן שכולם מדברים עליו?','אני מכינה כתבה על האלוף של העיר. נצח אותי בשידור חי, ואספר לך את מה שגיליתי.'],clue:'האלוף הוא דניאל "הברק". הוא אף פעם לא מפסיד בזמן. מי שמכיר אותו הכי טוב הוא פרופסור אדלר מהפלנטריום.'},
  {id:'adler',name:'פרופסור אדלר',title:'הפלנטריום',r:1310,tc:'5+0',pos:[-6,7],face:Math.PI,look:['#efc6a0','grey','#f0f0f0','#f0f0f0','#5a4a3a','glasses'],kind:'old',quote:'גם הכוכבים זזים לפי חוקים. בדיוק כמו הכלים.',herald:2,
   intro:['כוכבים, כוכבים… ואתה בטח בא לשאול על דניאל.','הייתי המורה שלו כשהיה ילד. נצח אותי, ואגלה לך את החולשה שלו.'],clue:'דניאל משחק מהר מאוד, אבל כשמפתיעים אותו בפתיחה הוא מתחיל לחשוב יותר מדי, והשעון שלו נגמר. זיו מהגלגל הענק יודע מתי הוא מגיע.'},
@@ -353,18 +354,18 @@ const NPC_LIGHTS=[
 ];
 const PATH_LIGHTS=[{id:'maya',need:{wins:3}},{id:'adler',need:{stars:6,after:'maya'}},{id:'ziv',need:{stars:10,after:'adler'}},{id:'daniel',need:{stars:14,after:'ziv'}}];
 const CITY_PRIZE_LIGHTS='קורס הפתיחות הראשון: המשחק האיטלקי';
-const NPC={port:NPC_PORT,stone:NPC_STONE,lights:NPC_LIGHTS}[CITY]||NPC_PORT,PATH={port:PATH_PORT,stone:PATH_STONE,lights:PATH_LIGHTS}[CITY]||PATH_PORT,CITY_PRIZE={port:CITY_PRIZE_PORT,stone:CITY_PRIZE_STONE,lights:CITY_PRIZE_LIGHTS}[CITY]||CITY_PRIZE_PORT,BOSS=NPC.find(o=>o.boss).id,BOSSN=NPC.find(o=>o.boss).name;
+const NPC={port:NPC_PORT,stone:NPC_STONE,lights:NPC_LIGHTS}[CITY]||NPC_PORT,PATH={port:PATH_PORT,stone:PATH_STONE,lights:PATH_LIGHTS}[CITY]||PATH_PORT,CITY_PRIZE={port:CITY_PRIZE_PORT,stone:CITY_PRIZE_STONE,lights:CITY_PRIZE_LIGHTS}[CITY]||CITY_PRIZE_PORT,BOSS=NPC.find(o=>o.boss).id,BOSSN=NPC.find(o=>o.boss).name,ALF=NPC.find(o=>o.boss).g==='f'?'האלופה':'האלוף';
 const LINES={
- start:{kind:['בהצלחה! שיהיה משחק יפה.','יאללה, בוא נשחק.'],smart:['בוא נראה אם אתה מכיר את הפתיחה הזאת.','אני כבר מחשבת שלושה מהלכים קדימה.'],trash:['עוד אחד שחושב שהוא יכול לנצח את שמעון.','שב, שב. זה ייגמר מהר.'],old:['לאט, לאט. שחמט לא בורחים ממנו.','כשהייתי בגילך, ניצחתי את כולם פה.']},
- iCap:{kind:['אוי, הכלי שלי!','לא שמתי לב לזה.'],smart:['טוב, זה היה מחושב… בערך.','רגע, זה לא היה בתוכנית.'],trash:['קח, קח, אני נדיב היום.','מתנה. תהנה ממנה.'],old:['אה, העיניים כבר לא מה שהיו.','יפה, יפה. ראית את זה.']},
+ start:{kind:['בהצלחה! שיהיה משחק יפה.','יאללה, בוא נשחק.'],smart:['בוא נראה אם אתה מכיר את הפתיחה הזאת.','אני כבר {מחשב|מחשבת} שלושה מהלכים קדימה.'],trash:['עוד אחד שחושב שהוא יכול לנצח את שמעון.','שב, שב. זה ייגמר מהר.'],old:['לאט, לאט. שחמט לא בורחים ממנו.','כשהייתי בגילך, ניצחתי את כולם פה.']},
+ iCap:{kind:['אוי, הכלי שלי!','לא שמתי לב לזה.'],smart:['טוב, זה היה מחושב… בערך.','רגע, זה לא היה בתוכנית.'],trash:['קח, קח, אני {נדיב|נדיבה} היום.','מתנה. תהנה ממנה.'],old:['אה, העיניים כבר לא מה שהיו.','יפה, יפה. ראית את זה.']},
  bCap:{kind:['תודה על הכלי!','יש!'],smart:['בדיוק כמו בספר.','זה לא היה בטוח בשבילך.'],trash:['חחח, ראית את זה בא?','עוד אחד לאוסף של שמעון.'],old:['ככה משחקים, ילד.','סבלנות משתלמת.']},
  check:{kind:['שח!','שח, תיזהר.'],smart:['שח. מה תעשה עכשיו?','שח, ויש עוד בהמשך.'],trash:['שח! מתחיל להזיע?','שח! איפה המלך יברח?'],old:['שח, בני.','שח. לאט, תחשוב.']},
  inCheck:{kind:['אוי, שח עליי.','אוי ואבוי.'],smart:['מעניין. אני אמצא תשובה.','שח? חשבתי על זה.'],trash:['זה הכל? שח קטנטן?','נו, באמת.'],old:['שח. ראיתי, ראיתי.','הממ.']},
- blunderMe:{kind:['אני חושבת שעשית טעות…','הממ, זה נראה לי מסוכן בשבילך.'],smart:['ממש תודה על זה.','זה היה מהלך חלש.'],trash:['חחח! ראיתי את זה!','אתה בטוח? כי אני בטוח שזה טעות.'],old:['אוי, אוי, אוי. תסתכל שוב.','הבהלה היא האויב של השחמטאי.']},
- blunderBot:{kind:['אוי לא, טעיתי!','למה עשיתי את זה?'],smart:['לא, לא, לא. איך פספסתי?','טעות של מתחילים. שלי.'],trash:['זה בכוונה. אני נותן לך סיכוי.','שקט, אני מתרכז.'],old:['פעם לא הייתי טועה ככה.','בגילי מותר.']},
- think:{kind:['רגע, אני חושבת…','הממ…'],smart:['מעניין…','שנייה, מחשבת.'],trash:['שקט, שמעון חושב.','נו, נו…'],old:['לאט, לאט…','הממממ…']},
+ blunderMe:{kind:['אני {חושב|חושבת} שעשית טעות…','הממ, זה נראה לי מסוכן בשבילך.'],smart:['ממש תודה על זה.','זה היה מהלך חלש.'],trash:['חחח! ראיתי את זה!','אתה בטוח? כי אני {בטוח|בטוחה} שזה טעות.'],old:['אוי, אוי, אוי. תסתכל שוב.','הבהלה היא האויב של השחמטאי.']},
+ blunderBot:{kind:['אוי לא, טעיתי!','למה עשיתי את זה?'],smart:['לא, לא, לא. איך פספסתי?','טעות של מתחילים. שלי.'],trash:['זה בכוונה. אני {נותן|נותנת} לך סיכוי.','שקט, אני {מתרכז|מתרכזת}.'],old:['פעם לא הייתי טועה ככה.','בגילי מותר.']},
+ think:{kind:['רגע, אני {חושב|חושבת}…','הממ…'],smart:['מעניין…','שנייה, {מחשב|מחשבת}.'],trash:['שקט, שמעון {חושב|חושבת}.','נו, נו…'],old:['לאט, לאט…','הממממ…']},
  lowMe:{kind:['השעון שלך! מהר!','נשאר לך מעט זמן.'],smart:['השעון לא מחכה.','שים לב לזמן.'],trash:['תיק תק, תיק תק!','הזמן נגמר לך, חביבי.'],old:['השעון, בני, השעון.','הזמן אוזל.']},
- win:{kind:['כל הכבוד! ניצחת בצדק.','וואו, שיחקת נהדר.'],smart:['טוב, הפעם ניצחת. אני אחזור.','משחק מרשים.'],trash:['מזל. רק מזל. עוד משחק?','טוב, טוב. אל תספר לאף אחד.'],old:['יפה מאוד. אתה בדרך הנכונה.','ניצחת את הזקן. מגיע לך.']},
+ win:{kind:['כל הכבוד! ניצחת בצדק.','וואו, שיחקת נהדר.'],smart:['טוב, הפעם ניצחת. אני אחזור.','משחק מרשים.'],trash:['מזל. רק מזל. עוד משחק?','טוב, טוב. אל תספר לאף אחד.'],old:['יפה מאוד. אתה בדרך הנכונה.','ניצחת את {הזקן|הוותיקה}. מגיע לך.']},
  lose:{kind:['משחק טוב! תנסה שוב?','היה צמוד.'],smart:['כמו שחשבתי.','תלמד את הפתיחה ותחזור.'],trash:['אמרתי לך. שמעון לא מפסיד.','לך תתאמן ותחזור.'],old:['אל תתייאש. כך לומדים.','עוד כמה שנים, ותנצח אותי.']}
 };
 const ITEMS=[{id:'shell',n:'צדף מהחוף',r:'נפוץ',w:34},{id:'ticket',n:'כרטיס טורניר',r:'נפוץ',w:26},{id:'clock',n:'שעון שחמט',r:'נפוץ',w:20},{id:'book',n:'ספר פתיחות',r:'מיוחד',w:12},{id:'medal',n:'מדליה',r:'מיוחד',w:7},{id:'gking',n:'מלך זהב',r:'אגדי',w:1}];
@@ -397,7 +398,7 @@ function pathGoal(){for(const p of PATH){const o=NPC.find(x=>x.id===p.id);if(S.d
   if((S.met||{})[p.id])return `${o.name} מחכה לך: ${o.title}.`;const n=p.need;
   if(n.after&&!S.done[n.after]){const a=NPC.find(x=>x.id===n.after);return `קודם צריך לנצח את ${a.name}.`}
   if(n.wins&&(S.wins||0)<n.wins)return `עוד ${n.wins-(S.wins||0)} ניצחונות, ומישהו יבוא לחפש אותך…`;
-  let need=n.stars||0;if(o.boss&&S.bossAway)need=Math.max(need,S.bossAway);const left=need-starsTotal();return left>0?`עוד ${left} כוכבים, ו${o.boss?'האלוף':'השליח הבא'} יופיע.`:`${o.boss?'האלוף':'מישהו'} בדרך אליך…`}return CITY==='lights'?'ניצחת את דניאל! השלמת את שלוש הערים.':CITY==='stone'?'ניצחת את רוזה! השער המזרחי מוביל עכשיו לעיר האורות.':'ניצחת את האלוף! המעבורת מחכה בקצה המזח.'}
+  let need=n.stars||0;if(o.boss&&S.bossAway)need=Math.max(need,S.bossAway);const left=need-starsTotal();return left>0?`עוד ${left} כוכבים, ו${o.boss?ALF:'השליח הבא'} ${o.boss&&o.g==='f'?'תופיע':'יופיע'}.`:`${o.boss?ALF:'מישהו'} בדרך אליך…`}return CITY==='lights'?'ניצחת את דניאל! השלמת את שלוש הערים.':CITY==='stone'?'ניצחת את רוזה! השער המזרחי מוביל עכשיו לעיר האורות.':'ניצחת את האלוף! המעבורת מחכה בקצה המזח.'}
 const expect=o=>1/(1+10**((o.r-S.rating)/400));
 const gain=o=>Math.max(1,Math.round(K*(1-expect(o))*TC[o.tc].m));
 const coinsFor=o=>Math.max(5,Math.round(o.r/40*TC[o.tc].m/5)*5);
@@ -413,7 +414,7 @@ function hud(){
  $('set').innerHTML=SET.map(p=>`<img src="${PCS['w'+p]}" alt="${SETN[p]}" class="${S.set[p]?'got':''}">`).join('');
  const n=setCount();
  $('stars').textContent=starsTotal();
- $('goal').innerHTML=`<b>מסלול האלוף</b><div class="path">${PATH.map(p=>{const o=NPC.find(x=>x.id===p.id),m=(S.met||{})[p.id],w=S.done[p.id];return `<i class="${w?'won':m?'met':''} ${o.boss?'boss':''}"><b>${w?'✓':m?o.name[0]:'?'}</b>${m||w?(o.short||o.name.split(' ').slice(-1)[0]):o.boss?'האלוף':'שליח'}</i>`}).join('')}</div>${pathGoal()}<div class="keys">חצים או WASD להליכה · E לשחק · ★ ${starsTotal()} · כלים ${n}/6</div>`;
+ $('goal').innerHTML=`<b>מסלול ${ALF}</b><div class="path">${PATH.map(p=>{const o=NPC.find(x=>x.id===p.id),m=(S.met||{})[p.id],w=S.done[p.id];return `<i class="${w?'won':m?'met':''} ${o.boss?'boss':''}"><b>${w?'✓':m?o.name[0]:'?'}</b>${m||w?(o.short||o.name.split(' ').slice(-1)[0]):o.boss?ALF:'שליח'}</i>`}).join('')}</div>${pathGoal()}<div class="keys">חצים או WASD להליכה · E לשחק · ★ ${starsTotal()} · כלים ${n}/6</div>`;
 }
 
 /* ================= dialogs ================= */
@@ -427,11 +428,11 @@ function card(o,opt={}){
  const pa=ARTOK[ART[o.id]];
  open(`${pa?`<div class="signh"><h2>${o.name}</h2></div><div class="sub" style="text-align:center">${o.title} · דירוג ${o.r}</div><img class="cardpt" src="art/${ART[o.id]}.webp" alt="">`:`<h2>${o.name}</h2><div class="sub">${o.title} · דירוג ${o.r}</div>`}
  <p class="sub" style="font-style:italic;margin:8px 0">"${o.quote}"</p>
- <div class="tags"><span class="tag ${t.m>1?'gold':''}">${t.n} ${o.tc} · נקודות ×${t.m}</span>${o.boss?'<span class="tag hot">אלוף העיר</span>':''}${o.stake?`<span class="tag">אתגר: ${o.stake} מטבעות</span>`:''}</div>
+ <div class="tags"><span class="tag ${t.m>1?'gold':''}">${t.n} ${o.tc} · נקודות ×${t.m}</span>${o.boss?'<span class="tag hot">'+(o.g==='f'?'אלופת':'אלוף')+' העיר</span>':''}${o.stake?`<span class="tag">אתגר: ${o.stake} מטבעות</span>`:''}</div>
  <div class="mode"><button id="mR" class="${rated?'on':''}" ${!capped&&h>0?'':'disabled'}><b>על נקודות</b><small>+${Math.min(gain(o),DAYCAP-S.pts)} בניצחון · הפסד עולה לב</small></button><button id="mP" class="${rated?'':'on'}"><b>אימון</b><small>בלי דירוג ובלי לבבות · מטבעות ופריטים</small></button></div>
  ${why?`<p class="sub">${why}</p>`:''}
- <div class="prize">${o.boss?`האלוף נותן את <b>המלך</b>, הכלי האחרון בסט. סט שלם פותח את <b>${CITY_PRIZE}</b>.`:`ניצחון ראשון: <b>כלי עץ לסט</b>${o.herald?' ורמז לדרך אל האלוף':''}. כל ניצחון נותן מטבעות לחנות העזרים.`}<br><span class="sub">כוכבים: ניצחון ★, בלי עזרים ★, בלי טעות גדולה ★${S.best&&S.best[o.id]?` · השיא שלך: ${'★'.repeat(S.best[o.id])}`:''}</span></div>
- ${lock?'<p class="sub">האלוף מקבל רק מי שניצח 3 שחקנים בעיר.</p>':''}
+ <div class="prize">${o.boss?`${o.g==='f'?'האלופה נותנת':'האלוף נותן'} את <b>המלך</b>, הכלי האחרון בסט. סט שלם פותח את <b>${CITY_PRIZE}</b>.`:`ניצחון ראשון: <b>כלי עץ לסט</b>${o.herald?' ורמז לדרך אל '+ALF:''}. כל ניצחון נותן מטבעות לחנות העזרים.`}<br><span class="sub">כוכבים: ניצחון ★, בלי עזרים ★, בלי טעות גדולה ★${S.best&&S.best[o.id]?` · השיא שלך: ${'★'.repeat(S.best[o.id])}`:''}</span></div>
+ ${lock?'<p class="sub">'+ALF+(ALF==='האלופה'?' מקבלת':' מקבל')+' רק מי שניצח 3 שחקנים בעיר.</p>':''}
  <div class="row"><button class="go" id="play" ${lock||(o.stake||0)>S.coins?'disabled':''}>שחקו!</button><button class="ghost" id="cl">אחר כך</button></div>`);
  const sel=r=>{rated=r;$('mR').classList.toggle('on',r);$('mP').classList.toggle('on',!r)};
  $('mR').onclick=()=>sel(true);$('mP').onclick=()=>sel(false);
@@ -779,7 +780,7 @@ function character(L,seated){
   bow:()=>{add(new THREE.ConeGeometry(.07,.14,4),dark,-.06,.92,.3,{parent:torso,rz:Math.PI/2});add(new THREE.ConeGeometry(.07,.14,4),dark,.06,.92,.3,{parent:torso,rz:-Math.PI/2})}}[ex];E&&E();
  g.userData={body,legs,arms,head,torso,seated};g.traverse(m=>{if(m.isMesh){m.castShadow=true}});return g}
 function tag(o){const t=canvasTex(512,170,(x,w,h)=>{x.fillStyle=o.boss?'rgba(90,42,20,.9)':'rgba(8,24,26,.85)';const r=40;x.beginPath();x.moveTo(r,0);x.arcTo(w,0,w,h,r);x.arcTo(w,h,0,h,r);x.arcTo(0,h,0,0,r);x.arcTo(0,0,w,0,r);x.fill();
-  x.direction='rtl';x.textAlign='center';x.fillStyle=o.boss?'#ffd98a':'#fff4dc';x.font='64px "Secular One"';x.fillText(o.name,w/2,72);x.font='500 40px Rubik';x.fillStyle='#c9dccf';x.fillText(`${o.r} · ${o.tc}${o.boss?' · אלוף':''}`,w/2,132)});
+  x.direction='rtl';x.textAlign='center';x.fillStyle=o.boss?'#ffd98a':'#fff4dc';x.font='64px "Secular One"';x.fillText(o.name,w/2,72);x.font='500 40px Rubik';x.fillStyle='#c9dccf';x.fillText(`${o.r} · ${o.tc}${o.boss?(o.g==='f'?' · אלופה':' · אלוף'):''}`,w/2,132)});
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.4,.8,1);s.renderOrder=10;return s}
 const ASSET={chars:{},clips:{},props:{},ok:false};const K3=.9;
 async function loadAssets(onp){
@@ -992,7 +993,7 @@ const npcView=(()=>{const c=$('npcCv'),r=new THREE.WebGLRenderer({canvas:c,antia
    if(mood==='taunt'){U.arms[0].rotation.set(-1.6,Math.sin(mt*8)*.4,-.5);U.head.rotation.z=Math.sin(mt*6)*.15}
    if(mt>2.2&&mood!=='think'&&mood!=='idle')mood='idle';
    r.render(sc,cm)}}})();
-function say(key){const o=G.o,arr=(LINES[key]||{})[o.kind]||LINES[key].kind;const b=$('bub');b.textContent=pick(arr).replace(/שמעון/g,o.name);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+function say(key){const o=G.o,arr=(LINES[key]||{})[o.kind]||LINES[key].kind;const b=$('bub');b.textContent=gx(pick(arr),o).replace(/שמעון/g,o.short||o.name);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 
 /* ================= engine ================= */
 const V={p:100,n:320,b:330,r:500,q:900,k:0},CEN=[0,1,2,3,3,2,1,0];
@@ -1088,7 +1089,7 @@ function preTargets(sq){try{const f=G.c.fen().split(' ');f[1]='w';f[3]='-';const
   dd.g.remove();const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest&&t.closest('[data-sq]');
   if(s&&el.contains(s)&&s.dataset.sq!==dd.from)drop(dd.from,s.dataset.sq);else draw()});
  el.addEventListener('pointercancel',()=>{if(d&&d.g)d.g.remove();d=null;G&&draw()});
- el.addEventListener('contextmenu',e=>{e.preventDefault();if(G&&(G.pre||G.psel)){G.pre=null;G.psel=null;msg(G.o.name+' חושב…');draw()}});
+ el.addEventListener('contextmenu',e=>{e.preventDefault();if(G&&(G.pre||G.psel)){G.pre=null;G.psel=null;msg(G.o.name+(G.o.g==='f'?' חושבת…':' חושב…'));draw()}});
 }
 function setPre(from,to){G.pre={from,to};G.psel=null;msg('מהלך מוכן מראש: יבוצע מיד אחרי היריב. לחיצה על הלוח או קליק ימני מבטלים.')}
 function drop(from,to){if(!G||G.over)return;
@@ -1097,7 +1098,7 @@ function drop(from,to){if(!G||G.over)return;
 function tap(sq){if(!G||G.over)return;const p=G.c.get(sq);
  if(G.c.turn()!=='w'||G.thinking){// premove while the opponent thinks
   if(G.psel&&G.psel!==sq&&preTargets(G.psel).includes(sq)){setPre(G.psel,sq);draw();return}
-  if(G.pre)msg(G.o.name+' חושב…');
+  if(G.pre)msg(G.o.name+(G.o.g==='f'?' חושבת…':' חושב…'));
   G.pre=null;G.psel=p&&p.color==='w'&&G.psel!==sq?sq:null;draw();return}
  if(G.sel&&G.sel!==sq){const mv=G.c.moves({square:G.sel,verbose:true}).find(m=>m.to===sq);if(mv)return play(mv,0,1)}
  G.sel=p&&p.color==='w'&&G.sel!==sq?sq:null;draw()}
@@ -1108,7 +1109,7 @@ function play(mv,forced,anim){
  G.c.move({from:mv.from,to:mv.to,promotion:'q'});G.me+=G.inc;G.last=mv;G.sel=null;G.hint=null;G.psel=null;G.pre=null;draw(anim?{from:mv.from,to:mv.to}:null);
  if(over())return;
  if(mv.captured){say('iCap');npcView.mood('shock')}else if(G.c.in_check()){say('inCheck');npcView.mood('shock')}
- G.thinking=true;msg(G.o.name+' חושב…');setTimeout(()=>{if(G&&!G.over&&Math.random()<.35){say('think');npcView.mood('think')}},500);
+ G.thinking=true;msg(G.o.name+(G.o.g==='f'?' חושבת…':' חושב…'));setTimeout(()=>{if(G&&!G.over&&Math.random()<.35){say('think');npcView.mood('think')}},500);
  const tb=TC[G.o.tc].b,th=tb>=600?.9+Math.random()*2.6:tb>=180?.5+Math.random()*1.3:.25+Math.random()*.5;setTimeout(bot,Math.min(G.op*.06,th)*1000+250)}
 function bot(){if(!G||G.over)return;const o=G.o,g=G.c;
  if(o.r>=1000&&SF.st!==-1){sfBot(o).then(r=>{if(!G||G.over||G.o!==o||G.c!==g)return;if(r)botApply(r.mv,r.raw,r.chosen);else jsBot()});return}
@@ -1130,7 +1131,7 @@ function botApply(mv,raw,chosen){const o=G.o;
  if(G.pre){const pm=G.pre;G.pre=null;G.psel=null;const ok=G.c.moves({square:pm.from,verbose:true}).find(m=>m.to===pm.to);if(ok){setTimeout(()=>G&&!G.over&&play(ok,0,1),120);return}msg('המהלך המוכן מראש כבר לא חוקי, ובוטל.');draw();return}
  if(G.engine>0){G.engine--;G.hint=best(G.c,3).m;draw();msg(`מנוע העזר מסמן מהלך בירוק. נשארו ${G.engine} תורות.`);tools();return}
  msg(G.c.in_check()?'שח! הגן על המלך.':'תורך.')}
-function over(){const c=G.c;if(!c.game_over())return false;if(c.in_checkmate())end(c.turn()==='b'?1:0,c.turn()==='b'?'מט! ניצחת.':'מט. הפעם '+G.o.name+' ניצח.');else end(.5,'תיקו.');return true}
+function over(){const c=G.c;if(!c.game_over())return false;if(c.in_checkmate())end(c.turn()==='b'?1:0,c.turn()==='b'?'מט! ניצחת.':'מט. הפעם '+G.o.name+(G.o.g==='f'?' ניצחה.':' ניצח.'));else end(.5,'תיקו.');return true}
 function dropItem(o){const tot=ITEMS.reduce((a,i)=>a+i.w,0);let x=Math.random()*tot;for(const i of ITEMS){x-=i.w;if(x<=0)return i}return ITEMS[0]}
 function end(res,txt){
  G.over=true;const o=G.o,t=TC[o.tc];say(res===1?'win':res===0?'lose':'start');npcView.mood(res===1?'sad':res===0?'happy':'idle');roll();
@@ -1141,7 +1142,7 @@ function end(res,txt){
   if(after>before)got+=`<div class="prize">דרגה חדשה: <b>${RANKS[after][1]}</b></div>`;
   if(res===0){if(S.bonusHearts>0)S.bonusHearts--;else S.lossT.push(Date.now())}}
  let starHtml='';if(res===1){S.wins=(S.wins||0)+1;const st=1+(G.used?0:1)+(G.blunder?0:1),pb=(S.best||{})[o.id]||0;S.best=S.best||{};if(st>pb)S.best[o.id]=st;
-  starHtml=`<div class="prize" style="text-align:center"><span style="font-size:30px;letter-spacing:4px;color:#ffd43b">${'★'.repeat(st)}<span style="opacity:.25">${'★'.repeat(3-st)}</span></span><br><span class="sub">${st>pb?`+${st-pb} כוכבים למסלול האלוף`:'השיא שלך נגד '+o.name+' נשאר '+pb}${st<3?' · '+(G.used?'בלי עזרים: עוד כוכב. ':'')+(G.blunder?'בלי טעות גדולה: עוד כוכב.':''):''}</span></div>`}
+  starHtml=`<div class="prize" style="text-align:center"><span style="font-size:30px;letter-spacing:4px;color:#ffd43b">${'★'.repeat(st)}<span style="opacity:.25">${'★'.repeat(3-st)}</span></span><br><span class="sub">${st>pb?`+${st-pb} כוכבים למסלול ${ALF}`:'השיא שלך נגד '+o.name+' נשאר '+pb}${st<3?' · '+(G.used?'בלי עזרים: עוד כוכב. ':'')+(G.blunder?'בלי טעות גדולה: עוד כוכב.':''):''}</span></div>`}
  if(res!==1&&o.boss){S.met[o.id]=0;S.bossAway=starsTotal()+2;const nb=NPCS.find(x=>x.o.boss);if(nb){nb.hidden=true;nb.c.visible=nb.tg.visible=false}}
  if(res===1){coins=coinsFor(o)+(o.stake?o.stake*2:0);if(!G.rated)coins=Math.round(coins*.6/5)*5;S.coins+=coins;
   if(!S.done[o.id]){S.done[o.id]=1;let p=o.boss?'k':SET.find(x=>x!=='k'&&!S.set[x]);
